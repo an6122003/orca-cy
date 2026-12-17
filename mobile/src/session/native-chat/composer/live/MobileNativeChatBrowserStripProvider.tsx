@@ -19,6 +19,7 @@ export function MobileNativeChatBrowserStripProvider({
   // Only a structured chat's agent names its chat: its ORCA_AGENT_SESSION_ID is this tab's
   // session id. A terminal agent's CLI names none, so its chat shows no strip.
   const chatSessionId = active?.type === 'agent-session' ? active.sessionId : null
+  const chatTabId = active?.type === 'agent-session' ? active.id : null
   const [lastDrivenTabId, setLastDrivenTabId] = useState<string | null>(null)
   const tab = useMemo(
     () => selectMobileChatBrowserTab(controller.sessionTabs, chatSessionId, lastDrivenTabId),
@@ -37,19 +38,19 @@ export function MobileNativeChatBrowserStripProvider({
   })
   const { worktreeId } = controller
   const value = useMemo((): MobileNativeChatBrowserStripModel | null => {
-    if (!tab) {
+    if (!tab || !chatTabId) {
       return null
     }
     return {
       tab,
       worktreeId,
       open: () => {
-        // A tab the person picked, as the sidebar's pick buzzes.
+        // A tab the person picked, as the sidebar's pick buzzes; Back from it returns here.
         triggerSelection()
-        latestController.current.switchSessionTab(tab)
+        latestController.current.openSessionTabFrom(chatTabId, tab)
       }
     }
-  }, [tab, worktreeId])
+  }, [tab, worktreeId, chatTabId])
   return (
     <MobileNativeChatBrowserStripContext.Provider value={value}>
       {children}

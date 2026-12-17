@@ -27,6 +27,7 @@ import { useMobileSessionKeyboardState } from '../terminal/session/input-control
 import { useMobileSessionStartup } from './use-mobile-session-startup'
 import { useMobileSessionPreferenceFocus } from './use-mobile-session-preference-focus'
 import { useMobileSessionTabSwitching } from './tabs/use-mobile-session-tab-switching'
+import { useMobileSessionTabReturn } from './tabs/use-mobile-session-tab-return'
 import { useMobileSessionTerminalWebview } from '../terminal/session/use-mobile-session-terminal-webview'
 import { useMobileSessionTerminalSendActions } from '../terminal/session/input-controls/use-mobile-session-terminal-send-actions'
 import { useMobileSessionFileActions } from '../files/session-documents/use-mobile-session-file-actions'
@@ -112,7 +113,9 @@ export function useMobileSessionController() {
   useMobileSessionStartup(keyboardState)
   useMobileSessionStoredChatTab(keyboardState)
   const preferences = useMobileSessionPreferenceFocus(keyboardState)
-  const tabSwitching = Object.assign(keyboardState, useMobileSessionTabSwitching(keyboardState))
+  const switching = Object.assign(keyboardState, useMobileSessionTabSwitching(keyboardState))
+  // Back from a tab a chat opened returns to the chat before it leaves the workspace.
+  const tabSwitching = Object.assign(switching, useMobileSessionTabReturn(switching))
   const openNativeSession = useMobileStructuredSessionOpening(tabSwitching)
   useNotificationPaneNavigation({ ...tabSwitching, openNativeSession })
   useMarkViewedAgentRead(tabSwitching.client, tabSwitching.connState, tabSwitching.activeSessionTab)
