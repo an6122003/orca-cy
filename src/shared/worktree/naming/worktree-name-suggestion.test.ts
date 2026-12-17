@@ -3,9 +3,7 @@ import { selectProjectWorkspaceName, suggestProjectNameForPaths } from './worktr
 
 describe('project workspace names', () => {
   it('names a blank workspace after its project folder', () => {
-    expect(suggestProjectNameForPaths('/Users/me/Projects/work/news-web', [])).toBe(
-      'news-web'
-    )
+    expect(suggestProjectNameForPaths('/Users/me/Projects/work/news-web', [])).toBe('news-web')
   })
 
   it("gives a project's first workspace its plain name beside the project's own checkout", () => {
