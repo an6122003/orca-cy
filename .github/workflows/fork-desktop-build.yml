@@ -9,6 +9,14 @@ on:
         description: Existing release tag to attach the packages to (e.g. v1.4.214-cy.2)
         required: true
         type: string
+      platforms:
+        description: Which packages to build
+        type: choice
+        default: both
+        options:
+          - both
+          - windows
+          - linux
 
 permissions:
   contents: read
@@ -22,13 +30,9 @@ jobs:
     if: github.repository == 'an6122003/orca-cy'
     strategy:
       fail-fast: false
+      # ubuntu-latest's newer image defaults GCC to x86-64-v3, which ships AVX in node-pty, so Linux uses 24.04.
       matrix:
-        include:
-          - os: windows-2022
-            platform: windows
-          # ubuntu-latest's newer image defaults GCC to x86-64-v3, which ships AVX in node-pty.
-          - os: ubuntu-24.04
-            platform: linux
+        include: ${{ fromJSON(inputs.platforms == 'windows' && '[{"os":"windows-2022","platform":"windows"}]' || inputs.platforms == 'linux' && '[{"os":"ubuntu-24.04","platform":"linux"}]' || '[{"os":"windows-2022","platform":"windows"},{"os":"ubuntu-24.04","platform":"linux"}]') }}
     runs-on: ${{ matrix.os }}
     permissions:
       contents: write
@@ -87,6 +91,12 @@ jobs:
 
       # The app ships out/mobile-web, which is built from the mobile project.
       - uses: ./.github/actions/install-mobile-dependencies
+
+      # The helper's Docker image pulls from mirrors.mit.edu, which GitHub runners can't always reach
+      # (upstream restores it from cache instead). Use the Azure Ubuntu mirror next to the runners.
+      - name: Use a reachable Ubuntu mirror for the native helper image
+        if: matrix.platform == 'linux'
+        run: sed -i 's#http://mirrors\.mit\.edu/ubuntu#http://azure.archive.ubuntu.com/ubuntu#g' native/wayland-clipboard/Dockerfile
 
       - uses: ./.github/actions/prepare-wayland-clipboard
         if: matrix.platform == 'linux'
