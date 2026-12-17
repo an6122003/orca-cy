@@ -1,0 +1,142 @@
+name: Orca Cy Windows and Linux build
+
+# Fork-only: builds unsigned Windows (x64) and Linux (x64) packages of this branch and attaches them
+# to an existing GitHub release of this repo. The Mac build is made and uploaded from a Mac.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag to attach the packages to (e.g. v1.4.214-cy.2)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: fork-desktop-build-${{ inputs.tag }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'an6122003/orca-cy'
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            platform: windows
+          # ubuntu-latest's newer image defaults GCC to x86-64-v3, which ships AVX in node-pty.
+          - os: ubuntu-24.04
+            platform: linux
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: write
+    timeout-minutes: 120
+    env:
+      ORCA_BACKGROUND_LAUNCH: '1'
+      NODE_OPTIONS: --max-old-space-size=4096
+      ORCA_WINDOWS_SIGNING_PROVIDER: unsigned
+      TAG: ${{ inputs.tag }}
+    steps:
+      - name: Check the release exists
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName >/dev/null
+
+      - name: Speed up Windows checkout
+        if: matrix.platform == 'windows'
+        shell: bash
+        run: |
+          git config --global checkout.workers 0
+          echo 'TrackFileAccess=false' >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Install Linux packaging tools
+        if: matrix.platform == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y python3-gi gir1.2-atspi-2.0 at-spi2-core xclip xdotool rpm
+
+      - name: Setup pnpm
+        uses: pnpm/setup@v2
+        with:
+          install: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: package.json
+          package-manager-cache: false
+
+      # pnpm's bundled node-gyp is not executable on Linux runners.
+      - name: Use external node-gyp
+        if: matrix.platform == 'linux'
+        run: |
+          npm install -g node-gyp@11.5.0
+          echo "npm_config_node_gyp=$(npm root -g)/node-gyp/bin/node-gyp.js" >> "$GITHUB_ENV"
+
+      - name: Install dependencies
+        uses: nick-fields/retry@v4
+        with:
+          timeout_minutes: 20
+          max_attempts: 3
+          retry_wait_seconds: 30
+          command: pnpm install --frozen-lockfile
+
+      # The app ships out/mobile-web, which is built from the mobile project.
+      - uses: ./.github/actions/install-mobile-dependencies
+
+      - uses: ./.github/actions/prepare-wayland-clipboard
+        if: matrix.platform == 'linux'
+
+      - name: Build app
+        shell: bash
+        run: pnpm build:release
+
+      - name: Resolve build version
+        shell: bash
+        run: |
+          node --input-type=module -e "
+            const { getLocalBuildIdentity } = await import('./config/scripts/desktop-distribution/macos/build-mac-local.mjs')
+            const { commit, version } = getLocalBuildIdentity()
+            const { appendFileSync } = await import('node:fs')
+            appendFileSync(process.env.GITHUB_ENV, 'ORCA_BUILD_COMMIT=' + commit + '\nORCA_LOCAL_BUILD_VERSION=' + version + '\n')
+            console.log('version ' + version)
+          "
+
+      - name: Package Windows installer
+        if: matrix.platform == 'windows'
+        env:
+          ORCA_REUSE_PREPARED_NATIVE_RUNTIME: '1'
+        run: |
+          node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm exec electron-builder --config config/electron-builder.config.cjs --win --x64 --publish never
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Package Linux AppImage and deb
+        if: matrix.platform == 'linux'
+        env:
+          ORCA_REUSE_PREPARED_NATIVE_RUNTIME: '1'
+        run: |
+          node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
+          pnpm exec electron-builder --config config/electron-builder.config.cjs --linux AppImage deb --x64 --publish never
+
+      - name: Attach packages to the release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version="$(node -p "require('./package.json').version")"
+          mkdir -p upload
+          if [[ "${{ matrix.platform }}" == windows ]]; then
+            cp dist/orca-windows-setup.exe "upload/Orca-Cy-${version}-windows-x64-setup.exe"
+          else
+            cp dist/orca-linux.AppImage "upload/Orca-Cy-${version}-linux-x64.AppImage"
+            cp dist/orca-ide_*_amd64.deb "upload/Orca-Cy-${version}-linux-amd64.deb"
+          fi
+          (cd upload && sha256sum * | tee ../checksums.txt)
+          gh release upload "$TAG" upload/* --repo "$GITHUB_REPOSITORY" --clobber
