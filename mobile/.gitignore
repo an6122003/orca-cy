@@ -18,3 +18,6 @@ dist/
 *.mobileprovision
 *.orig.*
 web-build/
+
+# Local iOS archives and exports from scripts/fork-ios-testflight.sh.
+/build/
