@@ -469,7 +469,8 @@
       "cloudRowActions": "Cloud session actions",
       "cloudOpenFailed": "Orca could not open the chat.",
       "cloudPhoneTrust": "Open Cloud sessions in Orca on the computer once to let Claude list them.",
-      "cloudPhoneNoProfile": "That Claude profile is not on the computer."
+      "cloudPhoneNoProfile": "That Claude profile is not on the computer.",
+      "forkMark": "Fork"
     }
   },
   "app": {

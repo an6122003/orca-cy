@@ -1,5 +1,7 @@
 import {
   normalizeSuggestedName,
+  projectWorkspaceUsedNames,
+  selectProjectWorkspaceName,
   selectSuggestedCreatureName,
   suggestionPathBasename
 } from '../../../../../../shared/worktree/naming/worktree-name-suggestion'
@@ -35,6 +37,27 @@ export function getSuggestedCreatureName(
     usedNames.add(normalizeSuggestedName(retiredName))
   }
   return selectSuggestedCreatureName(usedNames, random, retired.exhaustedTiers)
+}
+
+/** A blank workspace's name: its project's folder name ("news-web", "news-web-2"), or a creature
+ *  name when there is no project folder to name it after. */
+export function getSuggestedWorkspaceName(
+  projectPath: string | null | undefined,
+  worktreesByRepo: Record<string, WorktreePathLike[]>,
+  random: () => number = Math.random,
+  retired: RetiredNameRegistry = EMPTY_RETIRED_NAME_REGISTRY
+): string {
+  const paths = Object.values(worktreesByRepo).flatMap((worktrees) =>
+    worktrees.map((worktree) => worktree.path)
+  )
+  const named = projectPath
+    ? selectProjectWorkspaceName(
+        projectPath,
+        projectWorkspaceUsedNames(paths, projectPath),
+        retired
+      )
+    : null
+  return named ?? getSuggestedCreatureName(worktreesByRepo, random, retired)
 }
 
 export function shouldApplySuggestedName(name: string, previousSuggestedName: string): boolean {

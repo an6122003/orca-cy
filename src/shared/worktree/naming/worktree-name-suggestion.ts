@@ -1,6 +1,7 @@
 import { MARINE_CREATURES } from './marine-creatures'
 import {
   clampExhaustedTiers,
+  createRetiredNameLookup,
   creatureNameAtTier,
   EMPTY_RETIRED_NAME_REGISTRY,
   type RetiredNameRegistry
@@ -51,6 +52,30 @@ export function selectSuggestedCreatureName(
   }
 }
 
+/** A blank workspace takes its project's folder name ("news-web", then "news-web-2"), so apps that
+ *  group chats by folder, such as Claude Desktop, show the project rather than a random word. Null
+ *  when the folder name has nothing usable left once cleaned. Retired names stay taken: their cwd
+ *  may still hold an agent's history. */
+export function selectProjectWorkspaceName(
+  projectPath: string,
+  usedNames: ReadonlySet<string>,
+  retired: RetiredNameRegistry = EMPTY_RETIRED_NAME_REGISTRY
+): string | null {
+  const base = normalizeSuggestedName(suggestionPathBasename(projectPath))
+    .replace(/[^a-z0-9._-]+/g, '-')
+    .replace(/^[-._]+|[-._]+$/g, '')
+  if (!base) {
+    return null
+  }
+  const isRetired = createRetiredNameLookup(retired)
+  for (let suffix = 1; ; suffix += 1) {
+    const name = suffix === 1 ? base : `${base}-${suffix}`
+    if (!usedNames.has(name) && !isRetired(name)) {
+      return name
+    }
+  }
+}
+
 /** Collisions use the on-disk basename, not displayName. Retired names may retain conversation state keyed by cwd; exhaustedTiers covers compacted names a host no longer lists. */
 export function suggestCreatureNameForPaths(
   existingPaths: readonly string[],
@@ -65,4 +90,36 @@ export function suggestCreatureNameForPaths(
     used.add(normalizeSuggestedName(retiredName))
   }
   return selectSuggestedCreatureName(used, random, retired.exhaustedTiers)
+}
+
+/** Names taken for a project-named workspace: every live folder's name except the project's own
+ *  checkout, which lives elsewhere, so a project's first workspace gets its plain name. */
+export function projectWorkspaceUsedNames(
+  existingPaths: Iterable<string>,
+  projectPath: string
+): Set<string> {
+  const project = stripTrailingSeparators(projectPath)
+  const used = new Set<string>()
+  for (const path of existingPaths) {
+    if (stripTrailingSeparators(path) !== project) {
+      used.add(normalizeSuggestedName(suggestionPathBasename(path)))
+    }
+  }
+  return used
+}
+
+/** The project-named suggestion for `projectPath`, or a creature name when the folder gives none. */
+export function suggestProjectNameForPaths(
+  projectPath: string,
+  existingPaths: readonly string[],
+  retired: RetiredNameRegistry = EMPTY_RETIRED_NAME_REGISTRY,
+  random: () => number = Math.random
+): string {
+  return (
+    selectProjectWorkspaceName(
+      projectPath,
+      projectWorkspaceUsedNames(existingPaths, projectPath),
+      retired
+    ) ?? suggestCreatureNameForPaths(existingPaths, random, retired)
+  )
 }

@@ -4,7 +4,6 @@ import {
   CLAUDE_SESSION_ID_PATTERN,
   type ClaudeDesktopIndex
 } from '../../shared/claude-desktop/claude-desktop-session-types'
-import { fileOrcaWorkspaceSessionsInDesktop } from '../claude-desktop/claude-desktop-project-folder'
 import { archiveClaudeDesktopSession } from '../claude-desktop/claude-desktop-archive'
 import { listClaudeCloudSessions } from '../claude-desktop/claude-cloud-sessions'
 import { prepareClaudeRemoteSession } from '../claude-remote/claude-remote-open'
@@ -29,43 +28,14 @@ function text(raw: Record<string, unknown>, key: string): string | null {
   return typeof value === 'string' && value.length > 0 ? value : null
 }
 
-// Desktop writes a session's record a moment after it takes it, so filing it under its project is
-// tried a few times.
-const FILE_UNDER_PROJECT_DELAYS_MS = [2_000, 6_000, 15_000]
-
-function fileUnderProjectSoon(sessionId: string): void {
-  const attempt = (index: number): void => {
-    const delay = FILE_UNDER_PROJECT_DELAYS_MS[index]
-    if (delay === undefined) {
-      return
-    }
-    setTimeout(() => {
-      void fileOrcaWorkspaceSessionsInDesktop(sessionId)
-        .catch(() => 0)
-        .then((changed) => {
-          if (changed === 0) {
-            attempt(index + 1)
-          }
-        })
-    }, delay).unref?.()
-  }
-  attempt(0)
-}
-
 /** Claude Desktop's sidebar and the bots' attached sessions, for the left sidebar's Sessions list. */
 export function registerSessionLinksHandlers(
   store: SessionLinksStore,
   ipc: IpcHandleRegistrar
 ): void {
-  let filedOnce = false
-  ipc.handle('sessionLinks:getClaudeDesktopIndex', (): Promise<ClaudeDesktopIndex> => {
-    // Chats added to Desktop by an earlier Orca move under their project once per launch.
-    if (!filedOnce) {
-      filedOnce = true
-      void fileOrcaWorkspaceSessionsInDesktop().catch(() => undefined)
-    }
-    return readClaudeDesktopIndex()
-  })
+  ipc.handle('sessionLinks:getClaudeDesktopIndex', (): Promise<ClaudeDesktopIndex> =>
+    readClaudeDesktopIndex()
+  )
 
   ipc.handle('sessionLinks:getClaudeDesktopProfileNames', () => readClaudeDesktopProfileNames())
 
@@ -80,7 +50,6 @@ export function registerSessionLinksHandlers(
       profileId: text(args, 'profileId') ?? undefined,
       desktopId: text(args, 'desktopId') ?? undefined
     })
-    fileUnderProjectSoon(sessionId)
   })
 
   ipc.handle('sessionLinks:openInApp', async (_event, rawArgs?: unknown) => {

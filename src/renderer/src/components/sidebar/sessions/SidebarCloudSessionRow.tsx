@@ -1,5 +1,13 @@
 import React from 'react'
-import { ChevronDown, Download, LoaderCircle, MoreHorizontal } from 'lucide-react'
+import {
+  ChevronDown,
+  CornerDownRight,
+  Download,
+  GitFork,
+  LoaderCircle,
+  MoreHorizontal
+} from 'lucide-react'
+import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { cn } from '@/lib/class-names'
 import {
   ContextMenu,
@@ -47,10 +55,16 @@ export function SidebarCloudSessionRow({
   subSessions?: SidebarSubSessions | null
 }): React.JSX.Element {
   const t = useTranslate()
-  const { activity, downloading } = state
-  const stateLabel = state.needsYou
+  const { downloading } = state
+  // Its chat here says how it is doing; otherwise claude.ai does, as Claude's own list shows it.
+  const needsYou = state.needsYou || (details?.needsYou ?? false)
+  const working = !needsYou && (state.working || (details?.working ?? false))
+  const unread = !needsYou && !working && (state.unread || (details?.unread ?? false))
+  const activity = state.activity ?? (needsYou ? 'needs-you' : working ? 'working' : null)
+  const fork = details?.fork ?? false
+  const stateLabel = needsYou
     ? t('sidebar.sessions.needsYou', 'Needs you')
-    : state.unread
+    : unread
       ? t('sidebar.sessions.unread', 'Unread reply')
       : t('sidebar.sessions.working', 'Working…')
   const downloadingLabel =
@@ -59,7 +73,7 @@ export function SidebarCloudSessionRow({
       : t('sidebar.sessions.cloudRowDownloading', 'Downloading: {{count}} messages', {
           count: downloading
         })
-  const showDot = state.needsYou || state.unread || state.working
+  const showDot = needsYou || unread || working
   const summary = details ? cloudDetailSummary(details) : null
   const redownload = t('sidebar.sessions.cloudRedownload', 'Download again')
   return (
@@ -81,7 +95,7 @@ export function SidebarCloudSessionRow({
             !state.selected && activity === 'needs-you' && 'bg-agent-question/10',
             !state.selected && activity === 'working' && 'bg-agent-working/10'
           )}
-          style={depth > 0 ? { paddingLeft: ROW_PAD_PX + depth * INDENT_PX } : undefined}
+          style={depth > 0 ? { paddingLeft: ROW_PAD_PX + (depth - 1) * INDENT_PX + 2 } : undefined}
         >
           <button
             type="button"
@@ -90,6 +104,21 @@ export function SidebarCloudSessionRow({
             onClick={onOpen}
             className="absolute inset-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
           />
+          {depth > 0 ? (
+            <span
+              aria-hidden
+              title={fork ? t('sidebar.sessions.forkMark', 'Fork') : undefined}
+              className="pointer-events-none relative flex size-3.5 shrink-0 items-center justify-center text-muted-foreground"
+            >
+              {fork ? <GitFork className="size-3" /> : <CornerDownRight className="size-3" />}
+            </span>
+          ) : null}
+          <span
+            aria-hidden
+            className="pointer-events-none relative mr-0.5 flex size-4 shrink-0 items-center justify-center"
+          >
+            <AgentIcon agent="claude" size={14} />
+          </span>
           <span
             className={cn(
               'pointer-events-none relative min-w-0 truncate',
@@ -130,12 +159,7 @@ export function SidebarCloudSessionRow({
             </span>
           ) : showDot ? (
             <span className="pointer-events-none relative flex size-4 shrink-0 items-center justify-center">
-              <StateDot
-                needsYou={state.needsYou}
-                unread={state.unread}
-                working={state.working}
-                label={stateLabel}
-              />
+              <StateDot needsYou={needsYou} unread={unread} working={working} label={stateLabel} />
             </span>
           ) : (
             <span className="pointer-events-none relative shrink-0 text-[11px] text-muted-foreground">

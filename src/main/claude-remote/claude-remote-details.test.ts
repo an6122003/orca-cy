@@ -12,6 +12,9 @@ describe('claudeRemoteSessionDetails', () => {
         id: 'cse_1',
         title: 'Campaign Hub deployment',
         connection_status: 'connected',
+        status_bucket: 'blocked',
+        worker_status: 'idle',
+        unread: true,
         client_metadata: { displayParentSessionId: 'session_0' },
         config: {
           model: 'claude-sonnet-5-5',
@@ -30,6 +33,10 @@ describe('claudeRemoteSessionDetails', () => {
       title: 'Campaign Hub deployment',
       id: 'cse_1',
       parentId: 'session_0',
+      working: false,
+      needsYou: true,
+      unread: true,
+      fork: false,
       model: 'claude-opus-5-5',
       effort: 'high',
       context: { used: 193829, max: 400000 },
@@ -52,6 +59,10 @@ describe('claudeRemoteSessionDetails', () => {
       title: 'Plain',
       id: null,
       parentId: null,
+      working: false,
+      needsYou: false,
+      unread: false,
+      fork: false,
       model: 'claude-haiku-5-5',
       effort: null,
       context: null,
@@ -61,6 +72,15 @@ describe('claudeRemoteSessionDetails', () => {
       claudeCodeVersion: null
     })
     expect(claudeRemoteSessionDetails({ id: 'no-title' })).toBeNull()
+  })
+
+  it('reads a running turn and marks forks by their title', () => {
+    const running = claudeRemoteSessionDetails({
+      title: 'fork Atlas - Campaign Hub',
+      worker_status: 'running',
+      status_bucket: 'completed'
+    })
+    expect(running).toMatchObject({ working: true, needsYou: false, fork: true })
   })
 })
 

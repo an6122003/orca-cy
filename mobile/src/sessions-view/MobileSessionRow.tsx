@@ -1,4 +1,4 @@
-import { ChevronDown, Cloud } from 'lucide-react-native'
+import { ChevronDown, Cloud, CornerDownRight, GitFork } from 'lucide-react-native'
 import { ActivityIndicator, Animated, Pressable, Text, View } from 'react-native'
 import { MobileAgentIcon } from '../components/icons/MobileAgentIcon'
 import { useWorkingPulse } from '../components/motion/use-working-motion'
@@ -56,6 +56,8 @@ export type MobileSessionRowProps = {
   trailing?: string | null
   /** How many parents it sits under. */
   depth?: number
+  /** Forked from its parent rather than started by it; marked with a fork, not an arrow. */
+  fork?: boolean
   busy: boolean
   disabled: boolean
   /** Opens only on the computer: faded as there, a tap says why. */
@@ -78,6 +80,8 @@ export function MobileSessionRow(props: MobileSessionRowProps) {
           ? t('sessionsView.working', 'Working…')
           : null
   const active = state === 'working' || state === 'needs-you'
+  const depth = props.depth ?? 0
+  const Connector = props.fork ? GitFork : CornerDownRight
   return (
     <Pressable
       accessibilityRole="button"
@@ -86,7 +90,7 @@ export function MobileSessionRow(props: MobileSessionRowProps) {
       disabled={props.disabled}
       style={({ pressed }) => [
         styles.row,
-        { paddingLeft: ROW_PAD + (props.depth ?? 0) * INDENT },
+        { paddingLeft: depth > 0 ? ROW_PAD + (depth - 1) * INDENT : ROW_PAD },
         state === 'working' && styles.rowWorking,
         state === 'needs-you' && styles.rowNeedsYou,
         pressed && styles.rowPressed,
@@ -103,6 +107,11 @@ export function MobileSessionRow(props: MobileSessionRowProps) {
       }
       delayLongPress={400}
     >
+      {depth > 0 ? (
+        <View style={styles.connector} aria-hidden importantForAccessibility="no-hide-descendants">
+          <Connector size={13} color={colors.textMuted} />
+        </View>
+      ) : null}
       {props.agent ? (
         <View style={styles.icon} aria-hidden importantForAccessibility="no-hide-descendants">
           <MobileAgentIcon agentId={props.agent} size={15} />
@@ -241,6 +250,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
     color: colors.textSecondary
   },
   chevronFolded: { transform: [{ rotate: '-90deg' }] },
+  connector: { width: 14, alignItems: 'center', marginRight: -2 },
   bots: { flexDirection: 'row', alignItems: 'center', gap: 2, marginLeft: spacing.xs },
   botsMore: { ...type.meta, color: colors.textMuted, marginLeft: 2 },
   more: { minHeight: 36 },

@@ -176,8 +176,9 @@ export function MobileSessionsViewBody({
                       key={id}
                       title={session.title}
                       state={session.state}
-                      agent={null}
+                      agent="claude"
                       depth={session.depth ?? 0}
+                      fork={session.fork ?? false}
                       trailing={session.updated}
                       busy={view.busyId === id}
                       disabled={!connected}
@@ -227,6 +228,7 @@ export function MobileSessionsViewBody({
                     state={row.state}
                     agent={row.agent}
                     depth={row.nested ? 1 : 0}
+                    fork={row.fork ?? false}
                     busy={view.busyId === row.id}
                     disabled={!connected}
                     dimmed={!row.chat && !row.resume}

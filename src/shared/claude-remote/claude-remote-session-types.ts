@@ -58,6 +58,13 @@ export type ClaudeRemoteSessionDetails = {
    *  claude.ai names in its other spelling (`session_…`); null when it has none. */
   id: string | null
   parentId: string | null
+  /** How it is doing, as Claude's own list marks it: running a turn, waiting on the person, or
+   *  holding a reply they haven't read. */
+  working: boolean
+  needsYou: boolean
+  unread: boolean
+  /** A fork of its parent (claude.ai titles one "fork …"), not a session the parent started. */
+  fork: boolean
   /** The model id it runs (`claude-opus-5-5`) and its effort level, when reported. */
   model: string | null
   effort: string | null

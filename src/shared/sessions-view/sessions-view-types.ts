@@ -26,6 +26,8 @@ export type SessionsViewRow = {
   statusLine: string | null
   /** Nested under the row above it (a session it started). */
   nested: boolean
+  /** Forked from that row rather than started by it. */
+  fork: boolean
   chat: SessionsViewChat | null
   /** No chat yet: the conversation a new chat takes over, and the workspace it opens in. */
   resume: { providerSessionId: string; workspaceId: string } | null
@@ -65,6 +67,7 @@ export type SessionsViewCloudSession = {
   title: string
   /** How deep it sits under the session it was forked or started from; 0 at the top. */
   depth: number
+  fork: boolean
   /** Where it runs, e.g. "claude.ai" or a computer's name. */
   origin: string
   /** When it last changed, as Claude Code's picker says it ("2h ago"). */

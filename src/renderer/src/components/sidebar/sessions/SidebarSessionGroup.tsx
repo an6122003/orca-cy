@@ -72,6 +72,7 @@ export function SidebarSessionGroup({
           desktopTitle={info.desktopTitle}
           pullRequests={info.pullRequests}
           depth={Math.min(depth, MAX_INDENT_DEPTH)}
+          fork={info.fork}
           subSessions={
             nested.length > 0
               ? { count: nested.length, open: !folded, onToggle: () => onToggleParent(session.id) }

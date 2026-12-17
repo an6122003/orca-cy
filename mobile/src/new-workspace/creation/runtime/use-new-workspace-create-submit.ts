@@ -48,7 +48,7 @@ import {
 } from '../../../../../src/shared/execution-host/execution-host'
 import { isRpcDeliveryUnknown } from '../../../transport/rpc/rpc-delivery-ambiguity'
 import type { NewWorktreeDrawerView } from '../modal/use-new-worktree-drawer-navigation'
-import { suggestCreatureNameForPaths as getSuggestedCreatureName } from '../../../../../src/shared/worktree/naming/worktree-name-suggestion'
+import { suggestProjectNameForPaths } from '../../../../../src/shared/worktree/naming/worktree-name-suggestion'
 
 type Composer = ReturnType<typeof useMobileComposerSource>
 
@@ -162,9 +162,9 @@ export function useNewWorkspaceCreateSubmit(args: {
       const trimmedName = args.composer.name.trim()
       const baseName =
         trimmedName ||
-        getSuggestedCreatureName(
+        suggestProjectNameForPaths(
+          selectedRepo.path,
           args.existingWorktreePaths ?? [],
-          undefined,
           args.retiredWorktreeNames
         )
       const composed = args.composer.createSelection

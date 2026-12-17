@@ -67,6 +67,7 @@ function viewRow(
     state: rowState(info),
     statusLine: info.statusLine,
     nested,
+    fork: nested && info.fork,
     chat,
     resume:
       eligibility?.available === true

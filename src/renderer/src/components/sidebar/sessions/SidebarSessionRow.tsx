@@ -1,5 +1,5 @@
 import React from 'react'
-import { ChevronDown, MoreHorizontal } from 'lucide-react'
+import { ChevronDown, CornerDownRight, GitFork, MoreHorizontal } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
 import type { AgentDotState } from '@/components/agent/status/AgentStateDot'
@@ -88,6 +88,7 @@ export const SidebarSessionRow = React.memo(function SidebarSessionRow({
   desktopTitle,
   pullRequests,
   depth,
+  fork = false,
   subSessions,
   originalPaneTarget,
   actions
@@ -111,6 +112,8 @@ export const SidebarSessionRow = React.memo(function SidebarSessionRow({
   pullRequests: readonly ClaudeDesktopPullRequest[]
   /** How many parents it sits under. */
   depth: number
+  /** Forked from its parent rather than started by it. */
+  fork?: boolean
   subSessions: SidebarSubSessions | null
   originalPaneTarget: AiVaultOriginalPaneTarget | null
   actions: SidebarSessionRowActions
@@ -152,7 +155,7 @@ export const SidebarSessionRow = React.memo(function SidebarSessionRow({
             activity === 'needs-you' && 'bg-agent-question/10',
             activity === 'working' && 'bg-agent-working/10'
           )}
-          style={{ paddingLeft: ROW_PAD_PX + depth * INDENT_PX }}
+          style={{ paddingLeft: depth > 0 ? ROW_PAD_PX + (depth - 1) * INDENT_PX + 2 : ROW_PAD_PX }}
         >
           <button
             type="button"
@@ -162,6 +165,15 @@ export const SidebarSessionRow = React.memo(function SidebarSessionRow({
             disabled={!actions.open}
             onClick={() => actions.open?.()}
           />
+          {depth > 0 ? (
+            <span
+              aria-hidden
+              title={fork ? t('sidebar.sessions.forkMark', 'Fork') : undefined}
+              className="pointer-events-none relative mr-1 flex size-3.5 shrink-0 items-center justify-center text-muted-foreground"
+            >
+              {fork ? <GitFork className="size-3" /> : <CornerDownRight className="size-3" />}
+            </span>
+          ) : null}
           <span
             aria-hidden
             className={cn(

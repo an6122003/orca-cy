@@ -4,6 +4,9 @@
 import type { ClaudeRemoteSessionDetails } from '../../shared/claude-remote/claude-remote-session-types'
 import { ClaudeRemoteApiError, type ClaudeRemoteApi } from './claude-remote-api'
 
+// A worker in any other state is running a turn.
+const IDLE_WORKER = new Set(['idle', 'stopped', 'exited', 'offline', 'terminated'])
+
 /** The sidebar shows the newest sessions; older pages are not read for their details. */
 const MAX_DETAIL_PAGES = 3
 /** A chat's own session is looked for this far back. */
@@ -62,10 +65,17 @@ export function claudeRemoteSessionDetails(row: unknown): ClaudeRemoteSessionDet
       .find((name) => name !== null) ??
     null
   const client = isRecord(row.client_metadata) ? row.client_metadata : null
+  const worker = text(row.worker_status)
+  const bucket = text(row.status_bucket)
+  const needsYou = bucket === 'blocked' || worker === 'requires_action'
   return {
     title,
     id: text(row.id),
     parentId: text(client?.displayParentSessionId),
+    working: !needsYou && worker !== null && !IDLE_WORKER.has(worker),
+    needsYou,
+    unread: row.unread === true,
+    fork: /^fork\b/i.test(title),
     model: text(meta?.model) ?? text(config?.model),
     effort: text(meta?.effort_level) ?? text(config?.effort_level),
     context: used !== null && max !== null && max > 0 ? { used, max } : null,

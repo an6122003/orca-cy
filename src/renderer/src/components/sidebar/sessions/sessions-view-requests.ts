@@ -60,6 +60,19 @@ function cloudRowStateName(
   return state.unread ? 'unread' : null
 }
 
+/** How claude.ai says a session is doing, for a row with no chat here. */
+function detailState(
+  detail: ClaudeRemoteSessionDetails | null
+): SessionsViewCloudProfile['sessions'][number]['state'] {
+  if (detail?.needsYou) {
+    return 'needs-you'
+  }
+  if (detail?.working) {
+    return 'working'
+  }
+  return detail?.unread ? 'unread' : null
+}
+
 async function readDetails(accountKey: string): Promise<ClaudeRemoteSessionDetails[]> {
   const browser = await existingClaudeArtifactBrowserProfile(accountKey).catch(() => null)
   if (!browser) {
@@ -111,12 +124,15 @@ async function cloudProfiles(): Promise<SessionsViewCloudProfile[]> {
                   return {
                     title: session.title,
                     depth,
+                    fork: detail?.fork ?? false,
                     origin: session.origin,
                     updated: session.updated,
                     model: detail?.model ?? null,
                     effort: detail?.effort ?? null,
                     context: detail?.context ?? null,
-                    state: cloudRowStateName(published.rowState(profile.id, session.title)),
+                    state:
+                      cloudRowStateName(published.rowState(profile.id, session.title)) ??
+                      detailState(detail),
                     chat: linked
                       ? { sessionId: linked.chat.sessionId, workspaceId: linked.chat.workspaceId }
                       : null

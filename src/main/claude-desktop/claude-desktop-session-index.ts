@@ -13,6 +13,7 @@ import {
 } from '../../shared/claude-desktop/claude-desktop-session-types'
 import { claudeDesktopEntriesFromRecord, isRecord, stringField } from './claude-desktop-record'
 import { readClaudeLauncherNames } from './claude-desktop-launcher-names'
+import { fileRecordUnderProject } from './claude-desktop-project-folder'
 
 export { claudeDesktopEntriesFromRecord } from './claude-desktop-record'
 
@@ -117,8 +118,12 @@ async function readRecordFolder(
       out.push(...cached.entries)
       continue
     }
-    const entries = claudeDesktopEntriesFromRecord(await readJson(path), profileId, accountId)
+    const record = await readJson(path)
+    const entries = claudeDesktopEntriesFromRecord(record, profileId, accountId)
     recordCache.set(path, { mtimeMs, entries })
+    // Each time Desktop writes an Orca workspace chat under the workspace's name, file it back
+    // under its project.
+    void fileRecordUnderProject(path, record, mtimeMs).catch(() => false)
     out.push(...entries)
   }
   return out

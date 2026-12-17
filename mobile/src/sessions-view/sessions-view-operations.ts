@@ -16,6 +16,7 @@ const rowSchema = z.object({
   state: stateSchema,
   statusLine: z.string().nullable(),
   nested: z.boolean(),
+  fork: z.boolean().optional().catch(false),
   chat: chatSchema.nullable(),
   resume: z.object({ providerSessionId: z.string(), workspaceId: z.string() }).nullable(),
   // Older computers send neither: their list shows one profile's sessions and offers no switch.
@@ -55,6 +56,7 @@ const groupSchema = z.object({
 const cloudSessionSchema = z.object({
   title: z.string(),
   depth: z.number().int().min(0).optional().catch(0),
+  fork: z.boolean().optional().catch(false),
   origin: z.string(),
   updated: z.string(),
   model: z.string().nullable(),
