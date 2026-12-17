@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import ProjectCombobox from '@/components/new-workspace/project-selection/ProjectCombobox'
 import { ProjectOptionMark } from '../project-selection/ProjectComboboxRow'
+import { useClaudeFolderProjectOptions } from '../project-selection/use-claude-folder-project-options'
 import { COMBOBOX_FIELD_SHELL } from '../type-ahead/type-ahead-combobox-styles'
 import type { ProjectComboboxAddProjectMenu } from '../project-selection/ProjectComboboxAddProjectOption'
 import WorkspaceRunTargetCombobox from '../run-target/WorkspaceRunTargetCombobox'
@@ -108,6 +109,7 @@ export function NewWorkspaceComposerProjectSection({
   onManageHosts = openManageHostsSettings
 }: NewWorkspaceComposerProjectSectionProps): React.JSX.Element {
   const t = useTranslate()
+  const claudeFolders = useClaudeFolderProjectOptions(projectOptions, onProjectChange)
   const addProjectLabel = t('auto.components.NewWorkspaceComposerCard.d6b0a96f32', 'Add project')
   const defaultAddProjectHostId = useMemo(
     () =>
@@ -220,9 +222,9 @@ export function NewWorkspaceComposerProjectSection({
               </div>
             ) : (
               <ProjectCombobox
-                options={projectOptions}
+                options={claudeFolders.options}
                 value={selectedProjectOptionId}
-                onValueChange={onProjectChange}
+                onValueChange={claudeFolders.onProjectChange}
                 onValueSelected={focusNameInput}
                 onAddProject={comboboxAddProjectMenu ? undefined : onAddProject}
                 onManageProjects={() => {

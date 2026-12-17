@@ -3910,6 +3910,21 @@ html.native-shell .app-layout {
   animation: agent-working-pulse 100s steps(6, end) infinite;
 }
 
+/* A left-sidebar session that is working or waiting on the person glows in its state's color;
+   a working title also shimmers in it. A filter, so the glow follows the shimmer's clipped text. */
+.sidebar-session-glow {
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--sidebar-session-glow) 55%, transparent));
+}
+
+.sidebar-session-glow[data-glow='working'] {
+  --sidebar-session-glow: var(--agent-working);
+  --shimmer-color: var(--agent-working);
+}
+
+.sidebar-session-glow[data-glow='needs-you'] {
+  --sidebar-session-glow: var(--agent-question);
+}
+
 /* Offscreen subtrees pause their loops; spinners drop their animation instead so reveal re-anchors phase. */
 [data-animation-offscreen],
 [data-animation-offscreen] * {

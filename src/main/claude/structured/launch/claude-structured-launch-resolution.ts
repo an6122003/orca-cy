@@ -37,6 +37,7 @@ import {
 import { noteClaudeMcpConfigRefused } from '../../../mcp-servers/mcp-agent-problems'
 import type { ClaudeCliFlagSupport } from '../../cli-capabilities/claude-cli-flag-support'
 import { resolveClaudeLaunchFlags } from './claude-structured-launch-flags'
+import { claudeRemoteLaunch } from '../../../claude-remote/claude-remote-launch'
 import { withNativeChatVisualsEnv } from '../../../native-chat/conversation-files/native-chat-visuals-delivery'
 import {
   claudeLastLaunchedHome,
@@ -142,9 +143,17 @@ export function claudeStructuredLaunchPart(
           )
     const continuesChain = head?.nativeId === providerSessionId
     const cwd = await basis.launchDirectory()
+    // A session running on another computer is reached through Orca's relay, not a local CLI.
+    const remote = await claudeRemoteLaunch(providerSessionId)
     const envDeps: ClaudeEnvDeps & Pick<ClaudeStructuredLaunchPartDeps, 'resolveAuthPolicy'> = {
-      ...(deps.resolveCommand ? { resolveCommand: deps.resolveCommand } : {}),
-      resolveEnv: () => basis.launchEnv(),
+      ...(remote
+        ? { resolveCommand: () => remote.command }
+        : deps.resolveCommand
+          ? { resolveCommand: deps.resolveCommand }
+          : {}),
+      resolveEnv: remote
+        ? () => ({ ...basis.launchEnv(), ...remote.env })
+        : () => basis.launchEnv(),
       resolveInheritedEnv: basis.baseEnvironment,
       refreshEnvironmentAfterMiss: basis.refreshAfterMissingProgram,
       resolveWorkingDirectory: () => cwd,

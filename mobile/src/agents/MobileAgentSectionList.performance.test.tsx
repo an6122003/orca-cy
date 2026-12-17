@@ -128,6 +128,15 @@ vi.mock('../host-catalog/selection/use-connected-host-picker', () => ({
 vi.mock('../layout/responsive-layout', () => ({
   useResponsiveLayout: () => ({ isWideLayout: false, contentMaxWidth: 0 })
 }))
+// The tab opens on its Sessions view; this file measures its Agents list.
+vi.mock('../sessions-view/home-agents-mode-store', () => ({
+  useHomeAgentsMode: () => 'agents',
+  setHomeAgentsMode: () => {}
+}))
+vi.mock('../home/tabs/MobileHomeSessionsList', () => ({ MobileHomeSessionsList: () => null }))
+vi.mock('../components/controls/MobileSegmentedControl', () => ({
+  MobileSegmentedControl: () => null
+}))
 
 let renderer: ReactTestRenderer | undefined
 

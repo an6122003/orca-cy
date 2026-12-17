@@ -26,6 +26,11 @@ export const PAIRED_DESKTOP_METHODS = [
   'pairing.provisionRelay',
   'pairing.registerDeviceKey',
   'pairing.exchangeTicket',
+  // The Sessions view: the Mac's own sidebar answers, and opens a cloud session as a chat here.
+  'sessionsView.snapshot',
+  'sessionsView.cloud',
+  'sessionsView.openCloud',
+  'sessionsView.redownloadCloud',
   // The agents shared with this computer's account, and the phone's own key to each.
   SHARED_BOTS_PHONE_LIST_METHOD,
   SHARED_BOTS_PHONE_PROVISION_METHOD,

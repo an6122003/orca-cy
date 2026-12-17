@@ -1,5 +1,6 @@
 import { normalizeAgentDefaultSurface } from '../../../../shared/native-chat/settings/native-chat-providers'
 import { normalizeUsageLimitAutoContinueDefaultOn } from '../../../../shared/native-chat/settings/native-chat-usage-limit-auto-continue'
+import { normalizeClaudeArtifactToolDefaultOn } from '../../../../shared/native-chat/settings/native-chat-claude-artifact-tool'
 import { normalizeNativeChatAppearanceSettings } from '../../../../shared/native-chat/settings/native-chat-appearance-settings'
 import { getDefaultVoiceSettings } from '../../../../shared/orca-profiles/constants'
 import { normalizePRBotAuthorOverrides } from '../../../../shared/source-control/review-comments/pr-bot-author-overrides'
@@ -14,6 +15,7 @@ import { normalizeOpenInApplications } from '../../../../shared/editor/launch/op
 
 import { normalizeTerminalShortcutPolicy } from '../../../../shared/keybindings/effective'
 import { normalizeAppIconId } from '../../../../shared/app-lifecycle/identity/app-icon'
+import { loadedClaudeDesktopSync } from '../../../../shared/claude-desktop/claude-desktop-sync-settings'
 import { normalizeTerminalCustomThemes } from '../../../../shared/terminal-themes/terminal-custom-themes'
 import { normalizePluginOwnedSettings } from '../../../../shared/plugins/capabilities/plugin-owned-settings'
 import {
@@ -141,6 +143,7 @@ export function normalizeLoadedGlobalSettings(
     ...migratedPluginSystemEnabled,
     ...normalizeWslHostsDefaultOn(parsed.settings),
     ...normalizeUsageLimitAutoContinueDefaultOn(parsed.settings),
+    ...normalizeClaudeArtifactToolDefaultOn(parsed.settings),
     ...migratedNestedWorkerMaxDepth,
     ...migratedTerminalCursorStyle,
     terminalLineHeight: migratedTerminalLineHeight,
@@ -198,6 +201,7 @@ export function normalizeLoadedGlobalSettings(
       hasLegacyMatchTerminalSidebar(matchTerminalSidebarInputs)
     ),
     appIcon: normalizeAppIconId(parsed.settings?.appIcon),
+    ...loadedClaudeDesktopSync(parsed.settings, Date.now()),
     mobilePairingCustomAddress,
     mobilePairingCustomAddresses,
     machineName: normalizeMachineName(parsed.settings?.machineName),

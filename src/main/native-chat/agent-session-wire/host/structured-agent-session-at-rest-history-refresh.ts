@@ -11,6 +11,8 @@ import type { StructuredAgentSessionConversationOpenDeps } from './structured-ag
 import type { StructuredAgentSessionHostSession } from './structured-agent-session-host-types'
 import { structuredAgentSessionKeptAtOpen } from './structured-agent-session-kept-at-open'
 import { createStructuredAgentSessionAtRestHistoryScheduler } from './structured-agent-session-at-rest-history-scheduler'
+import { createAtRestHistoryFollower } from './structured-agent-session-at-rest-history-follow'
+import type { StructuredAgentSessionIdleSweep } from '../termination/structured-agent-session-idle-sweep'
 import type { AgentSessionSubscribeInput } from '../publication/subscribers/agent-session-subscribe-input'
 import type { StructuredAgentSessionConversations } from './structured-agent-session-conversations'
 
@@ -129,6 +131,9 @@ export function scheduleOpenStructuredAgentSessionAtRestHistory(
   context: () => Omit<RefreshOpenAtRestHistoryContext, 'isStarting' | 'signal'> & {
     sessions: Pick<StructuredAgentSessionConversations, 'observeConversationPublications'>
     runtimeState: { startFlights: { has: (id: string) => boolean } }
+    /** Its idle sweep stops a shown chat's agent when it holds no work, so turns another app
+     *  added can import. */
+    lifetime: { idleSweep?: Pick<StructuredAgentSessionIdleSweep, 'release'> }
   }
 ) {
   const scheduler = createStructuredAgentSessionAtRestHistoryScheduler({
@@ -147,6 +152,7 @@ export function scheduleOpenStructuredAgentSessionAtRestHistory(
             return
           }
           closed()
+          follower.forget(sessionId)
           const { deps } = context()
           const provider = deps.store.getConversation(sessionId)?.provider
           if (provider) {
@@ -168,6 +174,27 @@ export function scheduleOpenStructuredAgentSessionAtRestHistory(
     }
   }
   const activeViewers = new Map<string, Set<symbol>>()
+  // A shown chat keeps checking for turns another app adds, not only when it opens.
+  const follower = createAtRestHistoryFollower({
+    request,
+    childJournalPosition: (sessionId) => {
+      const session = context().sessions.get(sessionId)
+      if (!session?.child) {
+        return null
+      }
+      const cursor = session.journal.cursor()
+      return `${cursor.epoch}:${cursor.sequence}`
+    },
+    historyPath: async (sessionId, signal) => {
+      const { deps } = context()
+      const record = deps.store.getConversation(sessionId)
+      const definition = record ? deps.agents?.registration(record.provider)?.definition : undefined
+      return record && definition?.atRestHistoryPath
+        ? definition.atRestHistoryPath(record, signal)
+        : null
+    },
+    releaseIdle: async (sessionId) => context().lifetime.idleSweep?.release(sessionId, true)
+  })
   const demand = (sessionId: string, token: symbol): void => {
     let tokens = activeViewers.get(sessionId)
     if (!tokens) {
@@ -176,6 +203,7 @@ export function scheduleOpenStructuredAgentSessionAtRestHistory(
     }
     tokens.add(token)
     request(sessionId)
+    follower.follow(sessionId)
   }
   const release = (sessionId: string, token: symbol): void => {
     const tokens = activeViewers.get(sessionId)
@@ -184,6 +212,7 @@ export function scheduleOpenStructuredAgentSessionAtRestHistory(
     }
     if (tokens.size === 0) {
       activeViewers.delete(sessionId)
+      follower.unfollow(sessionId)
       scheduler.cancelPending(sessionId)
     }
   }

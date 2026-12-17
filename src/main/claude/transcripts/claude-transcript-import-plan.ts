@@ -47,6 +47,7 @@ import {
   createTranscriptCompactionRecovery,
   isRecoverableClaudeBoundary
 } from './claude-transcript-compaction-recovery'
+import { claudeTranscriptSubagentCards } from './claude-transcript-subagent-cards'
 
 export function createClaudeTranscriptImportPlan(input: {
   sessionId: string
@@ -147,6 +148,11 @@ export function createClaudeTranscriptImportPlan(input: {
     workAt = undefined
   }
   const uuids: string[] = []
+  // A remote session's subagent opens its card where it starts; the card's ending comes last.
+  const subagentCards = claudeTranscriptSubagentCards(
+    append,
+    () => historicalScope ?? translator.currentTurnScope()
+  )
   return {
     restore: async (row: Record<string, unknown>) => {
       try {
@@ -164,6 +170,7 @@ export function createClaudeTranscriptImportPlan(input: {
         sourceObservedAt = Number.isFinite(parsedAt) && parsedAt > 0 ? parsedAt : undefined
         const boundary = isRecoverableClaudeBoundary(row)
         const mainChain = row.isSidechain !== true
+        subagentCards.observe(row)
         if (!envelope && !queued && !boundary) {
           if (row.type === 'system' && row.subtype === 'turn_duration') {
             if (mainChain) {
@@ -280,6 +287,7 @@ export function createClaudeTranscriptImportPlan(input: {
       input.check()
       idle()
       translator.flush()
+      subagentCards.finish()
       await flushAppends()
       compactions.withdrawStale(mutations, saved)
       return await claudeTranscriptImportBatches({

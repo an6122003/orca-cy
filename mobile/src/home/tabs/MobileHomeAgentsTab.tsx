@@ -39,6 +39,9 @@ import {
 } from '../../worktree/agent-lineage/agent-child-disclosure'
 import type { MobileHomeData } from '../use-mobile-home-data'
 import { MobileHomeAgentsBottomBar } from './MobileHomeAgentsBottomBar'
+import { MobileHomeSessionsList } from './MobileHomeSessionsList'
+import { MobileSegmentedControl } from '../../components/controls/MobileSegmentedControl'
+import { setHomeAgentsMode, useHomeAgentsMode } from '../../sessions-view/home-agents-mode-store'
 import { MobileHomeTabEmpty } from './MobileHomeTabEmpty'
 import { useHomeTabComputer } from './MobileHomeTabComputer'
 import { MobileHomeTabHeader, useMobileHomeTabTitle } from './MobileHomeTabHeader'
@@ -73,6 +76,8 @@ export function MobileHomeAgentsTab(props: {
   const { refresh } = stored
   useEffect(() => refresh(), [refresh])
   const view = stored.value
+  const mode = useHomeAgentsMode()
+  const showSessions = mode === 'sessions'
   const [query, setQuery] = useState('')
   const [pickedHost, setPickedHost] = useState<string | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
@@ -292,40 +297,81 @@ export function MobileHomeAgentsTab(props: {
         tabTitle={tabTitle}
         computer={shownComputer}
         trailing={
-          <NavBarButton
-            ref={moreRef}
-            icon={Ellipsis}
-            accessibilityLabel={t('agents.options.more', 'More')}
-            active={menuOpen}
-            onPress={() => setMenuOpen(true)}
-          />
+          showSessions ? undefined : (
+            <NavBarButton
+              ref={moreRef}
+              icon={Ellipsis}
+              accessibilityLabel={t('agents.options.more', 'More')}
+              active={menuOpen}
+              onPress={() => setMenuOpen(true)}
+            />
+          )
         }
       />
-      <MobileAgentSectionList
-        window={listWindow}
-        groupBy={view.groupBy}
-        hosts={hosts}
-        nameDesktop={nameDesktops}
-        handlers={props.handlers}
-        actions={sectionActions}
-        onClearDone={clearDone}
-        tabTitle={tabTitle}
-        empty={data.hostCatalogLoaded ? <View style={styles.content}>{emptyState()}</View> : null}
-        contentContainerStyle={[
-          { paddingBottom: barHeight + spacing.sm },
-          isWideLayout && { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' }
-        ]}
-        refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={pullToRefresh}
-            tintColor={colors.textSecondary}
-            colors={[colors.textSecondary]}
-          />
-        }
-      />
+      <View style={styles.modes}>
+        <MobileSegmentedControl
+          segments={[
+            { value: 'sessions', label: t('home.agents.sessions', 'Sessions') },
+            { value: 'agents', label: t('home.agents.running', 'Agents') }
+          ]}
+          selected={mode}
+          onSelect={setHomeAgentsMode}
+          fill
+          tabs
+        />
+      </View>
+      {showSessions ? (
+        <MobileHomeSessionsList
+          hosts={filteredHosts}
+          nameDesktop={nameDesktops}
+          search={filterQuery}
+          active={props.active}
+          tabTitle={tabTitle}
+          empty={
+            data.hostCatalogLoaded ? (
+              <View style={styles.content}>
+                <AgentsEmpty
+                  title={t('home.agents.noSessions', 'No computer paired')}
+                  message={t('agents.list.pairComputer', 'Pair a computer to see its agents here.')}
+                />
+              </View>
+            ) : null
+          }
+          contentContainerStyle={[
+            { paddingBottom: barHeight + spacing.sm },
+            isWideLayout && { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' }
+          ]}
+        />
+      ) : (
+        <MobileAgentSectionList
+          window={listWindow}
+          groupBy={view.groupBy}
+          hosts={hosts}
+          nameDesktop={nameDesktops}
+          handlers={props.handlers}
+          actions={sectionActions}
+          onClearDone={clearDone}
+          tabTitle={tabTitle}
+          empty={data.hostCatalogLoaded ? <View style={styles.content}>{emptyState()}</View> : null}
+          contentContainerStyle={[
+            { paddingBottom: barHeight + spacing.sm },
+            isWideLayout && { maxWidth: contentMaxWidth, width: '100%', alignSelf: 'center' }
+          ]}
+          refreshControl={
+            <RefreshControl
+              refreshing={refreshing}
+              onRefresh={pullToRefresh}
+              tintColor={colors.textSecondary}
+              colors={[colors.textSecondary]}
+            />
+          }
+        />
+      )}
       {props.active ? (
         <MobileHomeAgentsBottomBar
+          placeholder={
+            showSessions ? t('home.agents.searchSessions', 'Search sessions') : undefined
+          }
           query={query}
           onQueryChange={onQueryChange}
           onCoveredHeightChange={onBarHeight}
@@ -363,5 +409,6 @@ function AgentsEmpty(props: { title: string; message?: string }) {
 }
 
 const stylesSheet = themedStyleSheet(() => ({
-  content: { paddingHorizontal: spacing.lg }
+  content: { paddingHorizontal: spacing.lg },
+  modes: { paddingHorizontal: spacing.lg, paddingBottom: spacing.sm }
 }))

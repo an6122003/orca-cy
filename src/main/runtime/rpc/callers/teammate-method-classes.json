@@ -1348,7 +1348,11 @@
     "workspacePorts.probePage",
     "worktree.persistSortOrder",
     "worktree.releaseBotHome",
-    "worktree.resolveCallerParent"
+    "worktree.resolveCallerParent",
+    "sessionsView.cloud",
+    "sessionsView.openCloud",
+    "sessionsView.redownloadCloud",
+    "sessionsView.snapshot"
   ],
   "hostWindow": {
     "refused": ["terminal.reveal"],

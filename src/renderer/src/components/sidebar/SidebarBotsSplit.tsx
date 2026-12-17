@@ -10,6 +10,9 @@ import {
   computeSidebarBotsMaxHeight
 } from '../../../../shared/sidebar-bots-height'
 import { appStoreActions } from '@/store/actions'
+import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
+import { SidebarProjectsViewSwitch, SidebarSessionsPane } from './sessions/SidebarSessionsPane'
+import { useSidebarProjectsView } from './sessions/sidebar-projects-view'
 
 // The hook's numeric size; 0 renders the class's default 40% cap.
 const DEFAULT_CAP = 0
@@ -242,5 +245,43 @@ export function SidebarBotsSplit({
         </div>
       )}
     </div>
+  )
+}
+
+/** Projects' body: each project's sessions, as Claude Desktop lists them, or Orca's workspace
+ *  cards when the person switches back. Scoped and paired windows keep the workspace cards. The
+ *  hidden list stays mounted: the cards' shortcuts and reveal keep working behind sessions. */
+export function SidebarProjectsLists({
+  bots: botsShown,
+  collapsed,
+  scoped,
+  children
+}: {
+  /** The Bots section shows above or below. */
+  bots: boolean
+  collapsed: boolean
+  /** A project, bot or workspace window. */
+  scoped: boolean
+  /** The workspace cards. */
+  children: React.ReactNode
+}): React.JSX.Element {
+  const view = useSidebarProjectsView()
+  const available = !scoped && !isPairedWebClientWindow()
+  const showSessions = available && view === 'sessions'
+  return (
+    <>
+      {available ? (
+        <SidebarProjectsListSlot botsShown={botsShown} collapsed={collapsed || !showSessions}>
+          <SidebarSessionsPane hidden={collapsed || !showSessions} />
+        </SidebarProjectsListSlot>
+      ) : null}
+      <SidebarProjectsListSlot
+        botsShown={botsShown && !showSessions}
+        collapsed={collapsed || showSessions}
+      >
+        {children}
+      </SidebarProjectsListSlot>
+      {available && !collapsed ? <SidebarProjectsViewSwitch view={view} /> : null}
+    </>
   )
 }

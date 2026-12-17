@@ -16,6 +16,8 @@ export type BotSettingsPage =
   | 'tools'
   | 'skills'
   | 'sharing'
+  | 'projects'
+  | 'sessions'
 
 export type BotSettingsHost = 'panel' | 'page'
 
@@ -76,5 +78,9 @@ export function botSettingsPageTitle(page: BotSettingsPage): string {
       return translate('settings.bots.skills.title', 'Skills')
     case 'sharing':
       return translate('bots.settingsView.sharing', 'Sharing')
+    case 'projects':
+      return translate('bots.settingsView.projects', 'Projects')
+    case 'sessions':
+      return translate('bots.settingsView.sessions', 'Sessions')
   }
 }

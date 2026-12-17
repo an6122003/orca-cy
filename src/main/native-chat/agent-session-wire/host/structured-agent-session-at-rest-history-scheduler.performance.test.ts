@@ -75,7 +75,7 @@ it('reveal and subscribe return the saved journal while the provider transcript 
     sessions,
     serialize,
     runtimeState: { startFlights: { has: () => false } },
-    conversation: async () => session
+    lifetime: { conversation: async () => session }
   }
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: reveal and subscribe read only these fields.
   const reads = createStructuredAgentSessionConversationReads(() => context as never)
@@ -289,7 +289,7 @@ function makeReadsHarness(sessionIds: readonly string[]) {
     sessions,
     serialize: vi.fn(),
     runtimeState: { startFlights: { has: () => false } },
-    conversation: async (id: string) => sessionsMap.get(id)
+    lifetime: { conversation: async (id: string) => sessionsMap.get(id) }
   }
   // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: subscribe reads only these fields.
   const reads = createStructuredAgentSessionConversationReads(() => context as never)

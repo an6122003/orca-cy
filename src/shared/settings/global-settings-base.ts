@@ -60,6 +60,7 @@ import type {
 import type { WslDriveRuntimeAskSetting } from '../wsl-move/wsl-drive-runtime-ask'
 import type { DefaultWorktreeHostSettings } from '../execution-host/default-worktree-host'
 import type { PairingInterfaceSettings } from '../remote-runtime/pairing/pairing-interface-settings'
+import type { ClaudeDesktopSyncSettings } from '../claude-desktop/claude-desktop-sync-settings'
 
 type DesktopWindowSettings = {
   /** Windows/Linux: close (X) hides to tray instead of quitting; Linux falls back to minimizing if no tray host is confirmed. */
@@ -84,6 +85,7 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
   EmulatorOpeningSettings &
   SshRemoteControlSettings &
   ClaudeAgentViewSettings &
+  ClaudeDesktopSyncSettings &
   NativeChatGlobalSettings &
   NativeChatIdleStopSettings &
   SharedCodexServersSettings &
@@ -134,8 +136,11 @@ export type GlobalSettingsBase = AntigravityChatAuthSettings &
   WslRuntimeRetiredNoticeSetting & {
     /** On by default: compact a long idle Claude chat before its prompt cache expires. */
     nativeChatIdleCompaction?: boolean
-    /** Claude chats this host starts get Claude's Artifact tool, which adds context to every request. Absent means off. */
+    /** Claude chats this host starts get Claude's Artifact tool, which adds context to every request. On by default. */
     nativeChatClaudeArtifactTool?: boolean
+    /** One-shot guard for the Artifact tool's default-on rollout: a saved false from the old default
+     *  turns on once; a later explicit false sticks. */
+    nativeChatClaudeArtifactToolDefaultedOn?: boolean
     providerAccountOrder?: ProviderAccountOrder
     pausedAccounts?: PausedAccounts
     /** Why: a Claude rate-limit reset spends a saved reset grant on the live account; applies only when one kind fits. */

@@ -1038,6 +1038,12 @@
       "workspaceCount_one": "{{count}} workspace",
       "workspaceCount_other": "{{count}} workspaces",
       "workspaceListUnavailable": "Workspace list unavailable"
+    },
+    "agents": {
+      "sessions": "Sessions",
+      "running": "Agents",
+      "noSessions": "No computer paired",
+      "searchSessions": "Search sessions"
     }
   },
   "hooks": {
@@ -1077,7 +1083,8 @@
       "moreActions": "More actions",
       "automations": "Automations",
       "sharedLinks": "Shared links",
-      "mcpServers": "MCP servers"
+      "mcpServers": "MCP servers",
+      "sessions": "Sessions"
     },
     "deleteConfirm": {
       "changes_one": "{{count}} uncommitted change",
@@ -9955,5 +9962,28 @@
     "summary": "Repos {{repos}} · Changes {{files}}",
     "unavailable": "No checkouts available",
     "clean": "Clean"
+  },
+  "sessionsView": {
+    "needsYou": "Needs you",
+    "cloudSection": "Cloud · {{label}}",
+    "title": "Sessions",
+    "refresh": "Refresh sessions",
+    "loading": "Reading sessions…",
+    "offline": "Connect to the computer to see its sessions.",
+    "openOnComputer": "Open the Sessions list in Orca on the computer once, and its sessions show here.",
+    "readFailed": "Couldn't read the sessions.",
+    "cloudFailed": "Couldn't list cloud sessions.",
+    "openFailed": "Couldn't open this chat.",
+    "showWorkspaces": "Show workspaces instead",
+    "showSessions": "Show sessions instead",
+    "redownloadTitle": "Download “{{title}}” again?",
+    "redownloadBody": "Its chat is replaced by a fresh copy from claude.ai, subagents included. The session on claude.ai does not change.",
+    "redownload": "Download again",
+    "unread": "Unread reply",
+    "working": "Working…",
+    "showMore": "Show {{count}} more",
+    "showFewer": "Show fewer",
+    "opensOnComputer": "This session opens only on the computer, in the app that started it.",
+    "allProfiles": "All"
   }
 }

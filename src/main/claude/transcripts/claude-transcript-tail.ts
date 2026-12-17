@@ -200,5 +200,42 @@ export function mainChain(rows: Record<string, unknown>[], leafUuid: string): Cl
     }
     row = next
   }
-  return { rows: chain.toReversed(), rewound }
+  return { rows: withSubagentRows(rows, chain.toReversed()), rewound }
+}
+
+function toolCallIds(row: Record<string, unknown>, into: Set<string>): void {
+  const content = claudeRecord(row.message)?.content
+  for (const part of Array.isArray(content) ? content : []) {
+    const block = claudeRecord(part)
+    if (block?.type === 'tool_use' && typeof block.id === 'string') {
+      into.add(block.id)
+    }
+  }
+}
+
+/** A remote session's subagent rows sit beside the chain, each naming the tool call that started
+ *  it; those of the chain's calls (and their own subagents') join it where they were written. */
+function withSubagentRows(
+  rows: Record<string, unknown>[],
+  chain: Record<string, unknown>[]
+): Record<string, unknown>[] {
+  if (!rows.some((row) => typeof row.parent_tool_use_id === 'string')) {
+    return chain
+  }
+  const onChain = new Set(chain)
+  const calls = new Set<string>()
+  for (const row of chain) {
+    toolCallIds(row, calls)
+  }
+  return rows.filter((row) => {
+    if (onChain.has(row)) {
+      return true
+    }
+    const caller = row.parent_tool_use_id
+    if (typeof caller !== 'string' || !calls.has(caller) || typeof row.uuid !== 'string') {
+      return false
+    }
+    toolCallIds(row, calls)
+    return true
+  })
 }

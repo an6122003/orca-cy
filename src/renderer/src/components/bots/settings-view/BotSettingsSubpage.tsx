@@ -17,6 +17,7 @@ import { BotMemoryTopicFiles } from './BotMemoryTopicFiles'
 import type { BotSettingsPlace } from './bot-settings-place'
 import { BotSharingPage } from './BotSharingPage'
 import { BotWhoCanAskPage } from './BotWhoCanAskPage'
+import { BotProjectsPage, BotSessionsPage } from './BotSessionsSettings'
 
 type Update = (updates: BotUpdateParams['updates']) => Promise<Bot | null>
 
@@ -88,5 +89,9 @@ export function BotSettingsSubpage({
     case 'sharing':
       // Keyed, so an update or picks in flight for one agent never land on the next.
       return <BotSharingPage key={bot.id} bot={bot} />
+    case 'projects':
+      return home ? <BotProjectsPage home={home} /> : <NoHome bot={bot} />
+    case 'sessions':
+      return home ? <BotSessionsPage home={home} /> : <NoHome bot={bot} />
   }
 }

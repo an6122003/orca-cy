@@ -45,7 +45,7 @@ import { LocalGitToolchainScanBanner } from '../repo/toolchain/LocalGitToolchain
 import { SeveredTerminalDaemonBanner } from '../maintenance/terminal-daemon/SeveredTerminalDaemonBanner'
 import { StalledTerminalDaemonBanner } from '../maintenance/terminal-daemon/StalledTerminalDaemonBanner'
 import { WslSidebarAskSlot } from '../wsl-move/WslSidebarAskSlot'
-import { SidebarBotsSplit, SidebarProjectsListSlot } from './SidebarBotsSplit'
+import { SidebarBotsSplit, SidebarProjectsLists } from './SidebarBotsSplit'
 import { SidebarContentViewport } from './SidebarContentViewport'
 import { SidebarSectionDragOverlay, sidebarSectionDragModifiers } from './SidebarSectionDragOverlay'
 import { PROJECTS_SECTION_GROUP_KEY } from '../../../../shared/sidebar-list/sections/group-keys'
@@ -285,7 +285,7 @@ function Sidebar({
               <WorktreeCardsIntroNotice />
             </>
           )}
-          <SidebarProjectsListSlot botsShown={botsShown} collapsed={projectsCollapsed}>
+          <SidebarProjectsLists bots={botsShown} collapsed={projectsCollapsed} scoped={setScoped}>
             <WorktreeList
               scrollOffsetRef={worktreeScrollOffsetRef}
               scrollAnchorRef={worktreeScrollAnchorRef}
@@ -301,7 +301,7 @@ function Sidebar({
                 : {})}
               projectsCollapseTarget={projectsCollapseTarget}
             />
-          </SidebarProjectsListSlot>
+          </SidebarProjectsLists>
           {projectsCollapsed || projectScoped ? null : <WslMovedProjectsSection />}
           {projectsCollapsed || projectScoped ? null : <HiddenProjectsSection />}
         </>

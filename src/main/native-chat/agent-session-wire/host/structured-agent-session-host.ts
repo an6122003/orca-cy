@@ -147,7 +147,7 @@ export class StructuredAgentSessionHost {
     serialize: this.serialize,
     seal: (id) => this.runtimeState.sealEventSink(id),
     clientDelivery: this.clientDelivery,
-    conversation: (sessionId) => this.lifetime.conversation(sessionId)
+    lifetime: this.lifetime
   }))
   sessionAgent = this.reads.sessionAgent
   attentionReads = this.reads.attentionReads

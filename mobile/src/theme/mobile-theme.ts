@@ -77,6 +77,8 @@ const darkColors = {
   // Desktop's --agent-working and its emerald done dot; light steps each down to 3:1 or better on white.
   agentWorking: '#eab308',
   agentWorkingTrack: 'rgba(234, 179, 8, 0.25)',
+  // Desktop's bg-agent-working/10: a working session's row.
+  agentWorkingTint: 'rgba(234, 179, 8, 0.1)',
   agentDone: '#10b981',
   // Desktop's --agent-question: something waits on the owner (an item that needs you).
   agentQuestion: '#f97316',
@@ -181,6 +183,7 @@ const lightColors: MobilePalette = {
   statusAmberText: '#a16207',
   agentWorking: '#a16207',
   agentWorkingTrack: 'rgba(161, 98, 7, 0.25)',
+  agentWorkingTint: 'rgba(161, 98, 7, 0.1)',
   agentDone: '#147638',
   agentQuestion: '#ea580c',
   agentQuestionText: '#c2410c',

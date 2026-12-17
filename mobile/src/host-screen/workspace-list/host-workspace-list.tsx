@@ -37,6 +37,12 @@ import type { HostScreenController } from '../use-host-screen-controller'
 import { isWorktreePinned } from '../../worktree/workspace-list/workspace-list-sections'
 import { folderIdOfSelector } from '../../../../src/shared/workspace/identity/workspace-scope'
 import { useThemedStyles } from '../../theme/themed-styles'
+import { useHostProjectsView } from '../../sessions-view/host-projects-view-store'
+import { useMobileSessionsView } from '../../sessions-view/use-mobile-sessions-view'
+import {
+  HostProjectsViewSwitch,
+  HostSessionsSection
+} from '../../sessions-view/HostSessionsSection'
 
 export function HostWorkspaceList({
   controller,
@@ -72,6 +78,9 @@ export function HostWorkspaceList({
   } = controller
   const { rawSections, sections, repoById } = sectionsResult
   const chatsHidden = useOptionalHostProtocolGates()?.agentSessionsHidden === true
+  // Below Bots: the computer's sessions (the desktop sidebar's default) or its workspace cards.
+  const showSessions = useHostProjectsView(hostId) === 'sessions'
+  const sessionsView = useMobileSessionsView(hostId, state.setActionError, showSessions)
   const bots = useMobileBotsListParts(controller, botGroupEditor)
   const { pending } = settings.pendingViewChanges
   // A collapse the desktop has not answered within SLOW_PENDING_MS spins on its header.
@@ -108,6 +117,10 @@ export function HostWorkspaceList({
     reduced
   })
   const toggleCollapsed = folds.toggle
+  const botSections = folds.sections.filter((section) => section.botPreview)
+  const lastBotKey = botSections.at(-1)?.key
+  const shownSections = showSessions ? botSections : folds.sections
+  const listed = (hasRows || showSessions) && !refused
   const { setActionTarget } = state
   const { openWorktreeSession, setWorktreeUnread, togglePin } = actions
   const canCreate = connState === 'connected' && !isReadOnly
@@ -160,8 +173,19 @@ export function HostWorkspaceList({
   )
 
   const renderSectionFooter = useCallback(
-    ({ section }: { section: Section }) => bots.footer(section, collapsedGroups),
-    [bots, collapsedGroups]
+    ({ section }: { section: Section }) => {
+      const footer = bots.footer(section, collapsedGroups)
+      if (showSessions || section.key !== lastBotKey) {
+        return footer
+      }
+      return (
+        <>
+          {footer}
+          <HostProjectsViewSwitch hostId={hostId} view="workspaces" />
+        </>
+      )
+    },
+    [bots, collapsedGroups, showSessions, lastBotKey, hostId]
   )
 
   const renderItem = useCallback(
@@ -269,32 +293,49 @@ export function HostWorkspaceList({
     )
 
   const listHeader = (
-    <HostListHeader
-      connState={connState}
-      linkBanner={chatsHidden}
-      onRepair={() => router.push('/pair-scan')}
-      serverHosts={state.serverWorkspaces.hosts}
-      serverRows={state.serverWorkspaces.worktrees}
-      hostName={state.hostName}
-    />
+    <>
+      <HostListHeader
+        connState={connState}
+        linkBanner={chatsHidden}
+        onRepair={() => router.push('/pair-scan')}
+        serverHosts={state.serverWorkspaces.hosts}
+        serverRows={state.serverWorkspaces.worktrees}
+        hostName={state.hostName}
+      />
+      {!showSessions && lastBotKey === undefined ? (
+        <HostProjectsViewSwitch hostId={hostId} view="workspaces" />
+      ) : null}
+    </>
   )
+  const onRefresh = () => {
+    void catalog.onRefresh()
+    if (showSessions) {
+      void sessionsView.refresh()
+    }
+  }
 
   return (
     <>
-      {hasRows ? null : listHeader}
+      {listed ? null : listHeader}
 
       {controller.feed?.kind === 'reopen' ? (
         <HostWorkspaceListReopen aboveRows={sections.length > 0} />
-      ) : hasRows ? null : (
+      ) : listed ? null : (
         listState
       )}
 
-      {hasRows && (
+      {listed && (
         <SectionList
           ref={activeWorktreeScroll.sectionListRef}
           ListHeaderComponent={listHeader}
-          ListFooterComponent={listState ?? undefined}
-          sections={folds.sections}
+          ListFooterComponent={
+            showSessions ? (
+              <HostSessionsSection hostId={hostId} view={sessionsView} search={state.search} />
+            ) : (
+              (listState ?? undefined)
+            )
+          }
+          sections={shownSections}
           extraData={colorScheme}
           initialNumToRender={16}
           maxToRenderPerBatch={12}
@@ -321,8 +362,8 @@ export function HostWorkspaceList({
           // Why (#8498): manual pull-to-refresh forces a fresh snapshot after a stale-cache reconnect.
           refreshControl={
             <RefreshControl
-              refreshing={catalog.refreshing}
-              onRefresh={catalog.onRefresh}
+              refreshing={catalog.refreshing || (showSessions && sessionsView.refreshing)}
+              onRefresh={onRefresh}
               tintColor={colors.textSecondary}
               colors={[colors.textSecondary]}
             />

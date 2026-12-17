@@ -22,6 +22,7 @@ import {
   ProviderSegment,
   isUsageUrgent
 } from './usage/StatusBarProviderSegment'
+import { ClaudeProfileUsageChips } from './usage/ClaudeProfileUsageChips'
 import { UsageOverflowChip } from './usage/usage-overflow-chip'
 import { getUsageChipDescription } from './usage/UsageErrorAlert'
 import {
@@ -145,17 +146,26 @@ export function StatusBarUsageArea({
                       {t('auto.components.status.bar.UsageRosterPanel.title', 'Usage')}
                     </span>
                   ) : null}
-                  {shownProviders.map((p) => (
-                    <ClippedRowProviderSegment
-                      key={p.provider}
-                      p={p}
-                      compact={usageCompact}
-                      display={usagePercentageDisplay}
-                      mode={usageMode}
-                      barMode={statusBarUsageMode}
-                      hostLabel={remoteOwner?.label}
-                    />
-                  ))}
+                  {shownProviders.map((p) => {
+                    const segment = {
+                      compact: usageCompact,
+                      display: usagePercentageDisplay,
+                      mode: usageMode,
+                      barMode: statusBarUsageMode,
+                      hostLabel: remoteOwner?.label
+                    }
+                    const chip = <ClippedRowProviderSegment key={p.provider} p={p} {...segment} />
+                    return p.provider === 'claude' ? (
+                      <ClaudeProfileUsageChips
+                        key={p.provider}
+                        primary={chip}
+                        enabled={!remoteOwner}
+                        segment={segment}
+                      />
+                    ) : (
+                      chip
+                    )
+                  })}
                   {hiddenProviders.length > 0 ? (
                     <UsageOverflowChip
                       hidden={hiddenProviders}

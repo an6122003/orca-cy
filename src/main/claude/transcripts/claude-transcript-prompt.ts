@@ -27,9 +27,12 @@ export function claudeTranscriptPrompt(
   providerSessionId: string
 ) {
   const feedback = envelope && claudeEnvelopeStopHookFeedbackRow(envelope)
+  // A subagent's task is work inside its tool call, never a prompt of the chat's own.
+  const subagent = typeof row.parent_tool_use_id === 'string'
   const candidate =
     row.type === 'attachment' ||
     (envelope?.role === 'user' &&
+      !subagent &&
       !feedback &&
       envelope.content.some((part) => !isClaudeToolResultContent(part)))
   const decodedPrompt = candidate

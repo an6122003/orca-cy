@@ -4,6 +4,7 @@ import {
   CalendarClock,
   ChevronLeft,
   Link,
+  History,
   List,
   MoreHorizontal,
   PanelLeftClose,
@@ -156,6 +157,14 @@ export function HostScreenHeader({ controller }: { controller: HostScreenControl
   const hostPath = `/h/${encodeURIComponent(hostId)}`
 
   const navigationGroup: ActionSheetAction[] = [
+    {
+      id: 'sessions',
+      label: t('hostScreen.hostScreenHeader.sessions', 'Sessions'),
+      icon: History,
+      disabled: disconnected,
+      closeBeforePress: true,
+      onPress: () => actions.navigateFromHostList(`${hostPath}/sessions`)
+    },
     {
       id: 'tasks',
       label: t('hostScreen.hostScreenHeader.tasks', 'Tasks'),

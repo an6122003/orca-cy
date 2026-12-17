@@ -17,6 +17,7 @@ import {
   TRANSCRIPT_DECODERS
 } from './journal-legacy-transcript-stream'
 import { createNewestItemWindow } from './journal-newest-item-window'
+import { createClaudeSubagentImport } from './journal-claude-subagent-import'
 import { replacementItem } from './journal-replacement-items'
 import { MAX_LEGACY_IMPORT_RETAINED_BYTES } from './journal-transcript-import-limits'
 
@@ -70,6 +71,7 @@ export async function decodeJsonlReplacementItems(input: {
     tracker.identify(line, lineIndex)
   )
   const forkTip = createImportedForkTip()
+  const subagents = input.transcriptAgent === 'claude' ? createClaudeSubagentImport() : null
   let lineIndex = 0
   // A Claude file of metadata alone is one nothing was sent in; an undecodable turn still counts.
   let conversation = input.transcriptAgent !== 'claude'
@@ -94,6 +96,10 @@ export async function decodeJsonlReplacementItems(input: {
         }
         const message = TRANSCRIPT_DECODERS[input.transcriptAgent](line, fallbackId)
         conversation ||= !!message || mayBeClaudeConversationRecord(line)
+        const subagent = subagents?.observe(line)
+        for (const card of subagent?.cards ?? []) {
+          retained.push(card)
+        }
         if (message) {
           const identity =
             recordId || input.decodedMessageIdentities
@@ -104,7 +110,8 @@ export async function decodeJsonlReplacementItems(input: {
                   recordId: recordId ?? message.id
                 }
               : tracker.identify(line, currentLineIndex)
-          retained.push(toItem(message, identity))
+          const item = toItem(message, identity)
+          retained.push(subagent?.linkage ? { ...item, ...subagent.linkage } : item)
         }
         if (input.transcriptAgent === 'omp') {
           observeOmpForkTip(forkTip, line, tracker.identify(line, currentLineIndex))
@@ -125,6 +132,7 @@ export async function decodeJsonlReplacementItems(input: {
     if (collector) {
       await collector.project(retained.push)
     }
+    subagents?.finish()
     const sourceEmpty = consumedBytes === 0 || !conversation
     return { items: retained.items(), sourceEmpty, forkTipItemIds: forkTip.settledItems() }
   } finally {

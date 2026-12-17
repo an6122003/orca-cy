@@ -1,6 +1,7 @@
 import { useAppStore } from '@/store'
 import { SharedLinksSettingsPane } from '../bots/SharedLinksSettingsPane'
 import { SessionHistorySettingsPane } from '../session-history/SessionHistorySettingsPane'
+import { ClaudeDesktopSyncSetting } from '../session-history/ClaudeDesktopSyncSetting'
 import { ArtifactsSettingsPane } from '../artifacts/ArtifactsSettingsPane'
 import { AutomationsSettingsPane } from '../automations/AutomationsSettingsPane'
 import { getGeneralSubPageTitle } from '../general/general-sub-pages'
@@ -294,10 +295,16 @@ export function renderSessionHistorySettingsSection(
       searchEntries={navigation.getSectionSearchEntries('session-history')}
     >
       {view.isSectionMounted('session-history') ? (
-        <SessionHistorySettingsPane
-          settings={model.settings}
-          updateSettings={model.updateSettingsOrThrow}
-        />
+        <>
+          <SessionHistorySettingsPane
+            settings={model.settings}
+            updateSettings={model.updateSettingsOrThrow}
+          />
+          <ClaudeDesktopSyncSetting
+            settings={model.settings}
+            updateSettings={model.updateSettingsOrThrow}
+          />
+        </>
       ) : null}
     </SettingsSection>
   )

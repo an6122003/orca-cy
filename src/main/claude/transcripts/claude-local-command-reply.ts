@@ -18,11 +18,17 @@ export function claudeLocalCommandReplyText(row: Record<string, unknown>): strin
     : null
 }
 
-/** The live stream frame a saved transcript row replays as; restore and catch-up keys must agree. */
+/** The live stream frame a saved transcript row replays as; restore and catch-up keys must agree.
+ *  A subagent row keeps the tool call that started it (only a remote session's transcript names
+ *  one), so it replays inside that call as it streamed. */
 export function claudeTranscriptRowFrame(
   row: Record<string, unknown>
 ): Record<string, unknown> | null {
-  const frame = { ...row, session_id: row.sessionId, parent_tool_use_id: null }
+  const frame = {
+    ...row,
+    session_id: row.sessionId,
+    parent_tool_use_id: claudeText(row.parent_tool_use_id)
+  }
   const text = claudeLocalCommandReplyText(row)
   return text
     ? {

@@ -11,6 +11,10 @@ import type { NativeChatFileLinkContext } from './native-chat-file-link-context'
 import { resolveNativeChatHttpLinkRouting } from './native-chat-link-target-actions'
 import { handleNativeChatWebLink } from './native-chat-web-link-actions'
 import { nativeChatPlainLinkClickBehavior } from './native-chat-link-click-behavior'
+import { isClaudeArtifactUrl } from '../../../../../../shared/native-chat/tools/native-chat-claude-artifacts'
+import { openClaudeWebPage } from '../../tools/artifacts/claude-artifact-browser'
+import { claudeArtifactAccountFromSettings } from '../../tools/artifacts/use-claude-artifact-account'
+import { currentClaudeDesktopProfileNames } from '../../../status-bar/accounts/claude-desktop-profile-names'
 import {
   useNativeChatExplicitFileOpener,
   useNativeChatFileLinkClick,
@@ -98,6 +102,17 @@ export function useNativeChatLinkClick(
       // Read at click time: settings and workspace ownership must not re-render the transcript.
       const state = useAppStore.getState()
       const source = resolveWebLinkSource?.(state) ?? context
+      // A plain click on a claude.ai artifact opens it signed in as this chat's Claude account.
+      const plainClick = !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey
+      if (plainClick && !context.runtimeEnvironmentId && isClaudeArtifactUrl(route.url)) {
+        event.preventDefault()
+        const account = claudeArtifactAccountFromSettings(
+          state.settings,
+          currentClaudeDesktopProfileNames()
+        )
+        void openClaudeWebPage(route.url, source.worktreeId, account).catch(() => undefined)
+        return
+      }
       const plainClickBehavior = nativeChatPlainLinkClickBehavior(state.settings)
       const anchor = event.currentTarget
       handleNativeChatWebLink(event, route.url, {

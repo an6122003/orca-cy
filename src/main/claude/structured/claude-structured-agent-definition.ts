@@ -3,6 +3,7 @@ import { CLAUDE_STRUCTURED_HANDLE_NAMESPACE } from '../../../shared/agent-sessio
 import { isClaudeStructuredOptionKey } from './launch/claude-structured-options'
 import { claudeFallbackModelOptions } from './launch/claude-structured-session-options'
 import { managedAgentCli } from '../../managed-agent-cli/managed-agent-cli-registry'
+import { claudeAtRestHistoryPath } from '../transcripts/claude-at-rest-history-target'
 
 export const CLAUDE_STRUCTURED_AGENT: DirectoryAccountAgentDefinition = {
   agent: 'claude',
@@ -12,6 +13,7 @@ export const CLAUDE_STRUCTURED_AGENT: DirectoryAccountAgentDefinition = {
   // A resumed conversation reuses the prompt it recorded until it compacts.
   instructionsEachStart: false,
   wakesOnBackgroundExit: 'guaranteed',
+  atRestHistoryPath: claudeAtRestHistoryPath,
   capabilities: {
     rewind: true,
     fork: 'checkpoint',

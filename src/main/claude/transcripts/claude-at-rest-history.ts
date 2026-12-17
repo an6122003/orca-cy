@@ -1,14 +1,6 @@
 // Reconciles an idle Claude structured chat journal with completed external terminal turns on disk
 // without spawning a Claude process, using the shared bounded file-proof cache.
 
-import { splitWorktreeIdForFilesystem } from '../../../shared/worktree/id'
-import { isLegacyAgentSessionAccountHome } from '../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
-import { activeProviderContext } from '../../../shared/agent-session/conversation-context/agent-session-provider-context'
-import {
-  CLAUDE_STRUCTURED_HANDLE_NAMESPACE,
-  claudeProviderHandleLeafUuid,
-  isAgentSessionProviderHandleInNamespace
-} from '../../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle-encoding'
 import { createAtRestHistorySink } from '../../native-chat/agent-session-wire/acquisition/structured-agent-session-at-rest-history-sink'
 import type { StructuredAgentSessionGoneRun } from '../../native-chat/agent-session-wire/host/structured-agent-session-conversation-open'
 import {
@@ -19,11 +11,10 @@ import {
   type AtRestHistoryFileProof,
   type AtRestHistorySourceCache
 } from '../../native-chat/agent-session-wire/host/structured-agent-session-at-rest-history-source'
-import { pendingAgentSessionRewindFork } from '../../../shared/agent-session/lifecycle/rewind/agent-session-rewind'
 import { isLocalCommandOutputText } from '../../../shared/native-chat/tools/native-chat-command-output'
 import { claudeRecord } from '../structured/journal/claude-structured-item-translation'
-import { supportsClaudeStructuredLocation } from '../structured/launch/claude-structured-location-support'
 import { resolveAdmittedClaudeTranscriptPath } from './claude-at-rest-history-resolve'
+import { claudeAtRestHistoryTarget } from './claude-at-rest-history-target'
 import { decodeClaudeTranscriptLine } from '../../native-chat/transcript-decoding/transcript-line-decoders-claude'
 import { isLocalCommandCaveatRow } from './claude-rewind-fork'
 import { catchUpClaudeTranscript } from './claude-transcript-catch-up'
@@ -40,9 +31,6 @@ export type ClaudeAtRestHistoryReconciler = {
   clear: () => void
   readonly cacheSize: number
 }
-
-const isSafeClaudeSessionId = (id: string): boolean =>
-  id.length > 0 && id !== '.' && id !== '..' && !/[/\\\0]/.test(id)
 
 const cursorBoundaryKey = (cursor: { epoch: string; sequence: number }): string =>
   `${cursor.epoch}:${cursor.sequence}`
@@ -87,30 +75,11 @@ export function createClaudeAtRestHistoryReconciler(options?: {
   return {
     async reconcile(input) {
       const { record, journal, logger, assertCurrent } = input
-      const head = activeProviderContext(record).head?.handle
-      const leafUuid = head ? claudeProviderHandleLeafUuid(head) : undefined
-      if (
-        record.provider !== 'claude' ||
-        !supportsClaudeStructuredLocation(record.location) ||
-        !isLegacyAgentSessionAccountHome(record.accountHome) ||
-        !head ||
-        !isAgentSessionProviderHandleInNamespace(head, CLAUDE_STRUCTURED_HANDLE_NAMESPACE) ||
-        !isSafeClaudeSessionId(head.nativeId) ||
-        !leafUuid ||
-        pendingAgentSessionRewindFork(record.rewind, head.nativeId)?.replacesSessionId ===
-          head.nativeId
-      ) {
+      const target = claudeAtRestHistoryTarget(record)
+      if (!target) {
         return
       }
-      const providerSessionId = head.nativeId
-      const launched = record.launchedAccount?.accountHome
-      const admittedHome =
-        launched && isLegacyAgentSessionAccountHome(launched)
-          ? launched.path
-          : record.accountHome.path
-      const cwd = record.launchDirectory?.trim()
-        ? record.launchDirectory
-        : splitWorktreeIdForFilesystem(record.location.workspaceId)?.worktreePath
+      const { providerSessionId, leafUuid, admittedHome, cwd } = target
       const cursor = journal.cursor()
       const identityKey = buildAtRestHistoryIdentityKey({
         sessionId: record.sessionId,

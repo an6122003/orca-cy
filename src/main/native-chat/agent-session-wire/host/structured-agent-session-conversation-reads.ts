@@ -17,8 +17,10 @@ import * as providerSupport from '../providers/structured-agent-session-provider
 import type {
   SetUserConversationName,
   StructuredAgentSessionHostDeps,
+  StructuredAgentSessionConversationLifetime,
   StructuredAgentSessionHostSession
 } from './structured-agent-session-host-types'
+import type { StructuredAgentSessionIdleSweep } from '../termination/structured-agent-session-idle-sweep'
 import {
   readAgentJournalPage,
   type AgentReadJournalPage
@@ -47,7 +49,10 @@ type ReadContext = {
     StructuredAgentSessionClientDelivery,
     'readCommandsSettled' | 'subscribers' | 'readChildWork' | 'backgroundWork'
   >
-  conversation: (id: string) => Promise<StructuredAgentSessionHostSession>
+  /** Opens chats at rest; its idle sweep stops a shown chat's idle agent so an import can run. */
+  lifetime: Pick<StructuredAgentSessionConversationLifetime, 'conversation'> & {
+    idleSweep?: Pick<StructuredAgentSessionIdleSweep, 'release'>
+  }
   publishStatus: (id: string) => void
   runtimeState: Pick<StructuredAgentSessionHostRuntimeState, 'startFlights' | 'currentEventSink'>
 }
@@ -86,14 +91,14 @@ export function createStructuredAgentSessionConversationReads(context: () => Rea
   // Opening returns the saved journal; external history catches up afterward.
   const atRestHistory = scheduleOpenStructuredAgentSessionAtRestHistory(context)
   const openForReveal = async (sessionId: string): Promise<StructuredAgentSessionHostSession> => {
-    const opened = await context().conversation(sessionId)
+    const opened = await context().lifetime.conversation(sessionId)
     atRestHistory.request(sessionId)
     return opened
   }
-  const journalOf = async (id: string) => (await context().conversation(id)).journal
+  const journalOf = async (id: string) => (await context().lifetime.conversation(id)).journal
   return {
     currentWorkAtRest: async (sessionId: string) => {
-      await context().conversation(sessionId)
+      await context().lifetime.conversation(sessionId)
       const { deps, sessions } = context()
       return hostStructuredAgentSessionCurrentWork({ store: deps.store, sessions }, sessionId)
     },
@@ -168,7 +173,7 @@ export function createStructuredAgentSessionConversationReads(context: () => Rea
      *  Only moves forward: a device that has not loaded the newest question cannot bring it back. */
     skipAsyncQuestions: async (sessionId: string, itemId: string) => {
       // Opening serializes on this chat too, so it runs before the write takes the slot.
-      await context().conversation(sessionId)
+      await context().lifetime.conversation(sessionId)
       return context().serialize(sessionId, async () => {
         const { deps, sessions, publishStatus } = context()
         const reads = sessions.get(sessionId)?.journal.reads
@@ -188,9 +193,9 @@ export function createStructuredAgentSessionConversationReads(context: () => Rea
       })
     },
     holdMailSources: (attempts: readonly JournalMailAttempt[], signal: AbortSignal) => {
-      const { serialize, sessions, deps, conversation, seal } = context()
+      const { serialize, sessions, deps, lifetime, seal } = context()
       return holdStructuredMailSources(
-        { serialize, sessions, store: deps.store, conversation, seal },
+        { serialize, sessions, store: deps.store, conversation: lifetime.conversation, seal },
         attempts,
         signal
       )

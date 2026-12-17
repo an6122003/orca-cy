@@ -126,7 +126,9 @@ export const DESKTOP_CHANNEL_TABLE: Readonly<Record<string, DesktopChannelRow>> 
   'agentStatus:set': { kind: 'notice', fields: [] },
   'agentStatus:clear': { kind: 'notice', fields: [] },
   'agentStatus:migrationUnsupported': { kind: 'notice', fields: [] },
-  'agentStatus:migrationUnsupportedClear': { kind: 'notice', fields: [] }
+  'agentStatus:migrationUnsupportedClear': { kind: 'notice', fields: [] },
+  // The phone's Sessions view: names no workspace, and teammates never reach its methods.
+  'sessionsView:request': { kind: 'act', fields: [] }
 }
 
 /** The teammate's workspace a relay names, or null when every target is the window's. */

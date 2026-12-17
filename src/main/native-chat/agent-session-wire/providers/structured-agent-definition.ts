@@ -1,6 +1,7 @@
 // Agent modules declare definitions; the runtime registry owns shared lookup instead of agent-name branches.
 
 import type { AgentSessionCapabilities } from '../../../../shared/agent-session/capabilities/agent-session-capabilities'
+import type { AgentSessionConversationView } from '../../../../shared/agent-session/lifecycle/leases/agent-session-conversation-view'
 import type { AgentSessionStoredAgent } from '../../../../shared/agent-session/lifecycle/records/agent-session-stored-agent'
 import type { AgentSessionModelOption } from '../../../../shared/agent-session/options/model-catalog/agent-session-model-option'
 import type { AgentSessionAccountHome } from '../../../../shared/agent-session/lifecycle/accounts/agent-session-account-home'
@@ -31,6 +32,12 @@ export type StructuredAgentDefinition = AgentSessionStoredAgent & {
   runsHostProgram?: (home: AgentSessionAccountHome) => boolean
   /** Chats pinned to `home` run on the host program's own login. */
   usesOwnLogin?: (home: AgentSessionAccountHome) => boolean
+  /** The transcript a chat continues, watched while the chat is shown so turns another app (a
+   *  desktop app, a terminal) adds show up; null when it can't be found. */
+  atRestHistoryPath?: (
+    record: AgentSessionConversationView,
+    signal: AbortSignal
+  ) => Promise<string | null>
   restingOptions: {
     acceptsKey: (key: string) => boolean
     /** Null means no fallback catalog. */

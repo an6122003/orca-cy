@@ -1,4 +1,5 @@
 import type { NewWorkspaceProjectOption } from '@/lib/workspace/creation/new-workspace-project-options'
+import { isClaudeFolderOptionId } from './claude-project-folders'
 import { isNewWorkspaceProjectOptionQueryTooLarge } from '@/lib/workspace/creation/new-workspace-project-options'
 import { translate } from '@/i18n/i18n'
 import type { Translate } from '@/i18n/use-translate'
@@ -189,7 +190,7 @@ export function rankProjectOptions(
 }
 
 export type ProjectOptionSection = {
-  key: 'recent' | 'projects' | 'folders' | 'results'
+  key: 'recent' | 'projects' | 'claude' | 'folders' | 'results'
   heading: string | null
   items: ScoredProjectOption[]
 }
@@ -223,7 +224,18 @@ export function sectionProjectOptions(
     {
       key: 'projects',
       heading: t('auto.components.new.workspace.projectCombobox.projectsHeading', 'Projects'),
-      items: matches.filter((m) => m.option.kind === 'project' && !recentSet.has(m.option.id))
+      items: matches.filter(
+        (m) =>
+          m.option.kind === 'project' &&
+          !isClaudeFolderOptionId(m.option.id) &&
+          !recentSet.has(m.option.id)
+      )
+    },
+    {
+      key: 'claude',
+      heading: t('auto.components.new.workspace.projectCombobox.claudeHeading', 'From Claude'),
+      // Folders Claude works in that are no Orca project yet; picking one adds it.
+      items: matches.filter((m) => isClaudeFolderOptionId(m.option.id))
     },
     {
       key: 'folders',

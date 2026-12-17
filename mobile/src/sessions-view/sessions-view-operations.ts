@@ -1,0 +1,132 @@
+import * as z from 'zod'
+import { bindDeferredRpcOperation, defineRpcOperation } from '../transport/rpc/rpc-operation'
+import { rpcResultVariant } from '../transport/rpc/rpc-operation-result-reader'
+
+// The desktop sidebar's Sessions view, read from the computer (sessions-view-types.ts there).
+
+const stateSchema = z.enum(['working', 'needs-you', 'unread']).nullable()
+const chatSchema = z.object({ sessionId: z.string(), workspaceId: z.string() })
+
+const rowSchema = z.object({
+  id: z.string(),
+  title: z.string(),
+  agent: z.string(),
+  appLabel: z.string(),
+  updatedAt: z.number().nullable(),
+  state: stateSchema,
+  statusLine: z.string().nullable(),
+  nested: z.boolean(),
+  chat: chatSchema.nullable(),
+  resume: z.object({ providerSessionId: z.string(), workspaceId: z.string() }).nullable(),
+  // Older computers send neither: their list shows one profile's sessions and offers no switch.
+  profileIds: z.array(z.string()).optional()
+})
+
+const profileSchema = z.object({ id: z.string(), label: z.string(), short: z.string() })
+
+// A bot's picture fields, as the desktop stores them; one it can't read falls back to its initial.
+const groupBotSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  avatar: z.string().nullable().catch(null),
+  avatarColor: z
+    .string()
+    .regex(/^#[0-9a-f]{6}$/)
+    .nullable()
+    .optional()
+    .catch(null),
+  avatarOutfit: z
+    .string()
+    .regex(/^[a-z0-9-]{1,40}$/)
+    .nullable()
+    .optional()
+    .catch(null)
+})
+
+const groupSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  rows: z.array(rowSchema),
+  // Older desktops send neither; the icon is read as a project icon when drawn.
+  mark: z.object({ icon: z.unknown(), color: z.string() }).nullable().optional().catch(null),
+  bots: z.array(groupBotSchema).optional().catch([])
+})
+
+const cloudSessionSchema = z.object({
+  title: z.string(),
+  depth: z.number().int().min(0).optional().catch(0),
+  origin: z.string(),
+  updated: z.string(),
+  model: z.string().nullable(),
+  effort: z.string().nullable(),
+  context: z.object({ used: z.number(), max: z.number() }).nullable(),
+  state: stateSchema,
+  chat: chatSchema.nullable()
+})
+
+const cloudProfileSchema = z.object({
+  id: z.string(),
+  label: z.string(),
+  problem: z.string().nullable(),
+  sessions: z.array(cloudSessionSchema)
+})
+
+export type MobileSessionsViewRow = z.infer<typeof rowSchema>
+export type MobileSessionsViewGroup = z.infer<typeof groupSchema>
+export type MobileSessionsViewCloudSession = z.infer<typeof cloudSessionSchema>
+export type MobileSessionsViewCloudProfile = z.infer<typeof cloudProfileSchema>
+export type MobileSessionsViewChat = z.infer<typeof chatSchema>
+export type MobileSessionsViewProfile = z.infer<typeof profileSchema>
+export type MobileSessionsViewGroupBot = z.infer<typeof groupBotSchema>
+export type MobileSessionsViewState = z.infer<typeof stateSchema>
+
+export const sessionsViewSnapshotRead = bindDeferredRpcOperation(
+  defineRpcOperation({
+    name: 'sessionsView.mobile-snapshot',
+    method: 'sessionsView.snapshot',
+    acceptance: 'require-result-or-throw-message',
+    barrier: 'after-caller-barrier',
+    read: rpcResultVariant(
+      'snapshot',
+      z.object({
+        snapshot: z
+          .object({
+            groups: z.array(groupSchema),
+            profiles: z.array(profileSchema).optional(),
+            takenAt: z.number()
+          })
+          .nullable()
+      })
+    )
+  })
+)
+
+export const sessionsViewCloudRead = bindDeferredRpcOperation(
+  defineRpcOperation({
+    name: 'sessionsView.mobile-cloud',
+    method: 'sessionsView.cloud',
+    acceptance: 'require-result-or-throw-message',
+    barrier: 'after-caller-barrier',
+    read: rpcResultVariant('cloud', z.object({ profiles: z.array(cloudProfileSchema) }))
+  })
+)
+
+export const sessionsViewOpenCloudWrite = bindDeferredRpcOperation(
+  defineRpcOperation({
+    name: 'sessionsView.mobile-open-cloud',
+    method: 'sessionsView.openCloud',
+    acceptance: 'require-result-or-throw-message',
+    barrier: 'after-caller-barrier',
+    read: rpcResultVariant('open-cloud', z.object({ chat: chatSchema }))
+  })
+)
+
+export const sessionsViewRedownloadCloudWrite = bindDeferredRpcOperation(
+  defineRpcOperation({
+    name: 'sessionsView.mobile-redownload-cloud',
+    method: 'sessionsView.redownloadCloud',
+    acceptance: 'require-result-or-throw-message',
+    barrier: 'after-caller-barrier',
+    read: rpcResultVariant('open-cloud', z.object({ chat: chatSchema }))
+  })
+)

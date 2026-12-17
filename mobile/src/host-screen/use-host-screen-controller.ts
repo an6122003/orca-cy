@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useHostProtocolGates } from '../components/host-connection/host-protocol-gates-context'
 import { visibleHostRouteNotice } from '../host-route-notice'
 import { useActiveWorktreeScroll } from '../hooks/use-active-worktree-scroll'
+import { useHostProjectsView } from '../sessions-view/host-projects-view-store'
 import { useResponsiveLayout } from '../layout/responsive-layout'
 import {
   useForgetHostClient,
@@ -233,10 +234,12 @@ export function useHostScreenController({
     [state.view.filters, uniqueRepos, hiddenProjects]
   )
   const existingWorktreePaths = useMemo(() => state.worktrees.map((w) => w.path), [state.worktrees])
+  // The Sessions view lists only the bot sections, so the workspace indices would point past its end.
+  const showsWorkspaces = useHostProjectsView(hostId) === 'workspaces'
   const activeWorktreeScroll = useActiveWorktreeScroll(
     sectionsResult.sections,
     collapsedGroups,
-    !hidden
+    !hidden && showsWorkspaces
   )
   // Rebuilds the connection where this document owns it; a page in the app shell can only nudge it.
   const reconnect =

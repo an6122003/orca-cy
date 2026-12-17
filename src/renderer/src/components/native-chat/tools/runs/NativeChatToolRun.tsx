@@ -29,6 +29,7 @@ import { NativeChatToolRunMemberList } from './NativeChatToolRunMemberList'
 import { NativeChatBrowserRunPageButton } from './NativeChatBrowserPageButton'
 import { NativeChatImageAttachments } from '../../media/images/NativeChatImageAttachments'
 import { NativeChatMcpApps } from '../../mcp-apps/NativeChatMcpApps'
+import { NativeChatClaudeArtifactCards } from '../artifacts/NativeChatClaudeArtifactCards'
 import { nativeChatToolRunViewedImages } from '../../../../../../shared/native-chat/tools/native-chat-tool-viewed-images'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
 
@@ -228,6 +229,7 @@ export function NativeChatToolRun({
         className="mb-0 mt-1"
       />
       <NativeChatMcpApps blocks={headerBlocks} />
+      <NativeChatClaudeArtifactCards blocks={headerBlocks} />
       <NativeChatExpandable open={open && showsHeader}>
         <NativeChatToolRunMemberList
           blocks={blocks}

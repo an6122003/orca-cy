@@ -6,6 +6,11 @@ import type { OwnerUsageRateLimits } from '../usage/use-owner-usage-rate-limits'
 import { useProviderAccountList } from './use-provider-account-list'
 import { providerChatAccountControl } from './ProviderAccountChatButton'
 import React, { useCallback, useState } from 'react'
+import { EMPTY_CLAUDE_DESKTOP_PROFILE_NAMES } from '../../../../../shared/claude-desktop/claude-desktop-session-types'
+import {
+  useClaudeDesktopProfileNames,
+  withClaudeDesktopProfileNames
+} from './claude-desktop-profile-names'
 import type { AccountOwner } from '@/runtime/provider-accounts/ownership/wsl-host-account-owner'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import { emptyClaudeAccountsState } from '@/runtime/provider-accounts/observations/runtime-provider-accounts-client'
@@ -121,6 +126,7 @@ export function ClaudeSwitcherForOwner({
     activeRuntimeEnvironmentId
   )
   const nativeChatPreview = chatAction !== undefined
+  const profileNames = useClaudeDesktopProfileNames(accounts)
 
   const handleOpenChange = useCallback(
     (nextOpen: boolean): void => {
@@ -221,16 +227,15 @@ export function ClaudeSwitcherForOwner({
   const fallbackWslDistro =
     wslHostDistro ??
     getStatusBarPreferredWslDistro(settings, windowsTerminalCapabilities.wslDistros)
-  const switchGroups = buildClaudeStatusSwitchGroups(
-    accountState,
-    toCodexStatusRuntimeTarget(claudeTarget),
-    {
+  const switchGroups = withClaudeDesktopProfileNames(
+    buildClaudeStatusSwitchGroups(accountState, toCodexStatusRuntimeTarget(claudeTarget), {
       fallbackWslDistro,
       includeFallbackWsl:
         wslHostDistro !== null ||
         (!hasActiveRuntimeEnvironment && shouldIncludeSettingsWslRuntime(settings)),
       hostLabel: providerAccountHostLabel
-    }
+    }),
+    hasActiveRuntimeEnvironment ? EMPTY_CLAUDE_DESKTOP_PROFILE_NAMES : profileNames
   )
   const selectedGroup = chatOnHost
     ? switchGroups.find((group) => group.runtimeTarget.runtime === 'host')

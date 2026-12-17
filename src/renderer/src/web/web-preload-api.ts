@@ -1,3 +1,7 @@
+import {
+  EMPTY_CLAUDE_DESKTOP_INDEX,
+  EMPTY_CLAUDE_DESKTOP_PROFILE_NAMES
+} from '../../../shared/claude-desktop/claude-desktop-session-types'
 import type { PreloadApi } from '../../../preload/api-types'
 import type { StatsSummary } from '../../../shared/diagnostics/process-stats-types'
 import { MAIN_WINDOW_KEY } from '../../../shared/window-ownership/window-claims'
@@ -183,6 +187,25 @@ function createWebPreloadApi(): Omit<Partial<PreloadApi>, 'settings' | 'plugins'
       resolveMappedDrivePath: () => Promise.resolve(null)
     },
     // Desktop-only: a web client never owns a WSL move's desktop stores.
+    // Claude Desktop and the bots' session files live on the desktop computer, not this client.
+    sessionLinks: {
+      getClaudeDesktopIndex: () => Promise.resolve(EMPTY_CLAUDE_DESKTOP_INDEX),
+      getClaudeDesktopProfileNames: () => Promise.resolve(EMPTY_CLAUDE_DESKTOP_PROFILE_NAMES),
+      openInClaudeDesktop: () => Promise.reject(new Error('Claude Desktop is on the desktop app')),
+      openInApp: () => Promise.reject(new Error('Opening other apps is on the desktop app')),
+      listBotSessions: () => Promise.resolve({}),
+      listBotFolders: () => Promise.resolve({}),
+      archiveInClaudeDesktop: () => Promise.resolve(0),
+      listClaudeCloudSessions: () =>
+        Promise.reject(new Error('Cloud sessions are listed on the desktop app')),
+      prepareRemoteClaudeSession: () =>
+        Promise.reject(new Error('Cloud sessions open on the desktop app')),
+      remoteClaudeSessionDetails: () => Promise.resolve(null),
+      onRemoteClaudeProgress: () => () => {},
+      onSessionsViewRequest: () => () => {},
+      replySessionsView: () => {},
+      setBotSession: () => Promise.reject(new Error('Bots are edited on the desktop app'))
+    },
     wslMove: {
       listPendingRendererRewrites: () => Promise.resolve([]),
       recordStoreRewritten: () => Promise.resolve({ recorded: false, reason: 'gated-off' }),

@@ -213,7 +213,7 @@ function CustomUsageText({
   )
 }
 
-type ProviderSegmentProps = {
+export type ProviderSegmentProps = {
   p: ProviderRateLimits | null
   /** Narrow bar: one percentage per window, no mini bar or status text. */
   compact?: boolean
