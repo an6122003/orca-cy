@@ -13,7 +13,7 @@ cd "$(dirname "$0")/.."
 
 : "${ORCA_IOS_BUNDLE_ID:=com.annguyen.orcasessions}"
 : "${ORCA_IOS_APPLE_TEAM_ID:=QUV7VD99GR}"
-: "${ORCA_IOS_DISPLAY_NAME:=Orca Sessions}"
+: "${ORCA_IOS_DISPLAY_NAME:=Orca Cy}"
 # App Store Connect needs a higher build number on every upload of a version.
 : "${ORCA_IOS_BUILD_NUMBER:=$(date +%Y%m%d%H%M)}"
 export ORCA_IOS_BUNDLE_ID ORCA_IOS_APPLE_TEAM_ID ORCA_IOS_DISPLAY_NAME ORCA_IOS_BUILD_NUMBER
