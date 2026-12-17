@@ -36,6 +36,7 @@ import { MobileBotWhoCanAskPage } from './MobileBotWhoCanAskPage'
 import { ensureBotHomeChat } from './host-bots-read'
 import { useMobileBotConnectorSettings } from './connectors/MobileBotConnectors'
 import { useBotSoulMemorySkills } from './use-bot-soul-memory-skills'
+import { useBotWorkSettings } from './work/use-bot-work-settings'
 import { useMobileBotSharingSettings } from './sharing/MobileBotSharing'
 import { useBotSharedFromSettings } from './sharing/MobileBotSharedFrom'
 import { botSaveErrorMessage } from './mobile-bot-sheet-copy'
@@ -126,6 +127,7 @@ export function MobileBotSettingsTab(props: {
     initialPage: typeof props.initialPage === 'object' ? props.initialPage : undefined
   })
   const knows = useBotSoulMemorySkills(props, offlineBanner, page, setPage, save)
+  const work = useBotWorkSettings(props, offlineBanner, page, setPage)
   const schedule = useBotScheduleSettings(props, {
     banner: offlineBanner,
     locked,
@@ -164,7 +166,7 @@ export function MobileBotSettingsTab(props: {
   }
   // In the desktop's order within each group: Access is Connectors, Who can ask, Tools, then Skills.
   const sharedFrom = useBotSharedFromSettings(props, { banner: offlineBanner, page, setPage })
-  const features = [sharedFrom, schedule, connectors, whoCanAsk, knows, sharing]
+  const features = [sharedFrom, work, schedule, connectors, whoCanAsk, knows, sharing]
 
   const upload = async (png: string): Promise<boolean> => {
     if (!props.client) {

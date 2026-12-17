@@ -37,7 +37,7 @@ export type SoulAndMemoryPageProps = {
 }
 
 /** A home file's loading, offline and error states; its text once read. */
-function HomeFileBody(props: {
+export function HomeFileBody(props: {
   read: BotHomeFileRead
   name: string
   /** The page's name, "Soul" or "Memory", for the failed read's title. */

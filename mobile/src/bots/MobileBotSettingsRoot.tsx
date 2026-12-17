@@ -1,5 +1,6 @@
-// The bot's Settings list in the desktop's order: its name and picture, then Agent, Schedule, Items,
-// Soul and memory, Access and Notifications, then Delete. Each group is one list; a page is one row here.
+// The bot's Settings list in the desktop's order: its name and picture, then Agent, Projects and
+// sessions, Schedule, Items, Soul and memory, Access and Notifications, then Delete. Each group is
+// one list; a page is one row here.
 import { Fragment, type ReactNode } from 'react'
 import { View } from 'react-native'
 import { BOT_ITEM_DEFAULT_STALE_DAYS } from '../../../src/shared/bots/bot-items'
@@ -41,11 +42,13 @@ export type SettingsRootPage =
   | 'tools'
   | 'skills'
   | 'original'
+  | 'projects'
+  | 'sessions'
 
 /** A row a feature adds to the list: the group it sits in, in the desktop's order within it. */
 export type SettingsSlotRow = {
   key: string
-  group: 'identity' | 'schedule' | 'soul-and-memory' | 'access' | 'sharing'
+  group: 'identity' | 'work' | 'schedule' | 'soul-and-memory' | 'access' | 'sharing'
   node: ReactNode
 }
 
@@ -138,6 +141,7 @@ export function MobileBotSettingsRoot(props: {
     props.rows
       .filter((row) => row.group === group)
       .map((row) => <Fragment key={row.key}>{row.node}</Fragment>)
+  const work = rowsIn('work')
   const schedule = rowsIn('schedule')
   const sharing = rowsIn('sharing')
   const notification = (key: keyof BotNotifications, label: string, detail: string) => (
@@ -207,6 +211,9 @@ export function MobileBotSettingsRoot(props: {
             onChange={props.setActive}
           />
         </Section>
+        {work.length > 0 ? (
+          <Section title={t('bots.settingsView.work', 'Projects and sessions')}>{work}</Section>
+        ) : null}
         {schedule.length > 0 ? (
           <Section title={t('bots.settings.schedule', 'Schedule')}>{schedule}</Section>
         ) : null}

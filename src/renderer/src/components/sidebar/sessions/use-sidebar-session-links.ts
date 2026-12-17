@@ -23,7 +23,7 @@ import type { SidebarSessionLinkActions } from './SidebarSessionLinkMenuItems'
 import { useSessionLinks } from './use-session-links'
 import { originalApp } from './sidebar-session-original-app'
 import { claudeDesktopOnlySessions } from './claude-desktop-only-sessions'
-import { inBotFolders } from '../../bots/settings-view/bot-sessions-file'
+import { inBotFolders } from '../../../../../shared/bots/bot-sessions-file'
 import {
   isBotFolder,
   isHomeFolder,

@@ -17,7 +17,8 @@ export type BotHomeFileRead =
   | { status: 'offline' }
   | { status: 'failed'; error: string }
 
-function homeWorktree(folderWorkspaceId: string): string {
+/** The bot's home as a files.* worktree selector. */
+export function botHomeWorktree(folderWorkspaceId: string): string {
   return `id:${folderWorkspaceKey(folderWorkspaceId)}`
 }
 
@@ -28,7 +29,7 @@ async function readText(
 ): Promise<string> {
   try {
     const reply = await fileTabTextRead.request(hostReadClient(client), {
-      worktree: homeWorktree(folderWorkspaceId),
+      worktree: botHomeWorktree(folderWorkspaceId),
       relativePath
     })
     return fileTabTextRead.interpret(reply).content
@@ -41,13 +42,14 @@ async function readText(
   }
 }
 
-/** One file in the bot's home; `refresh` reads it again, e.g. after a change made here. */
+/** One file in the bot's home; `refresh` reads it again, e.g. after a change made here, and `wrote`
+ *  shows what a write made here left on disk. */
 export function useBotHomeFile(
   client: RpcClient | null,
   folderWorkspaceId: string,
   relativePath: string,
   routeReads: number
-): { read: BotHomeFileRead; refresh: () => void } {
+): { read: BotHomeFileRead; refresh: () => void; wrote: (text: string) => void } {
   const key = `${folderWorkspaceId}\n${relativePath}`
   const [read, setRead] = useState<{ key: string; value: BotHomeFileRead }>({
     key,
@@ -81,7 +83,15 @@ export function useBotHomeFile(
     )
   }, [client, folderWorkspaceId, relativePath, key, routeReads, again])
   const refresh = useCallback(() => setAgain((value) => value + 1), [])
-  return { read: read.key === key ? read.value : { status: 'loading' }, refresh }
+  // Shown at once, as the desktop does; a read already under way can't bring back what it replaced.
+  const wrote = useCallback(
+    (text: string) => {
+      sent.current += 1
+      setRead({ key, value: { status: 'ready', text } })
+    },
+    [key]
+  )
+  return { read: read.key === key ? read.value : { status: 'loading' }, refresh, wrote }
 }
 
 export type BotMemoryTopic = { name: string; lines: number | null }
@@ -98,7 +108,7 @@ function lineCount(text: string): number {
 
 async function readTopicNames(client: RpcClient, folderWorkspaceId: string): Promise<string[]> {
   const reply = await fileDirectoryRead.request(hostReadClient(client), {
-    worktree: homeWorktree(folderWorkspaceId),
+    worktree: botHomeWorktree(folderWorkspaceId),
     relativePath: 'memory'
   })
   const listed = fileDirectoryRead.interpret(reply)

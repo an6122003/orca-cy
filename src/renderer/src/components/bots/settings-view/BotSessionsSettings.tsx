@@ -25,7 +25,7 @@ import {
   withBotFolderRemoved,
   withBotSessionRemoved,
   type BotSessionsFile
-} from './bot-sessions-file'
+} from '../../../../../shared/bots/bot-sessions-file'
 
 const SESSIONS_FILE = 'memory/sessions.md'
 const NO_SCOPE_PATHS: readonly string[] = []
