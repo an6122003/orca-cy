@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { keepPairConfirmServerName, pairConfirmServerName } from './pair-confirm-server-name'
+import {
+  keepPairConfirmServerName,
+  namePairConfirmServer,
+  pairConfirmServerName
+} from './pair-confirm-server-name'
 
 describe('pair-confirm server name', () => {
   it('names the server only for a page navigation, and strips the name from the route', () => {
@@ -13,6 +17,13 @@ describe('pair-confirm server name', () => {
     expect(href).toBe(`/pair-confirm?code=${encodeURIComponent(code)}`)
     expect(pairConfirmServerName(code)).toBe('Build server')
     expect(keepPairConfirmServerName('/h/host?server=x')).toBe('/h/host?server=x')
+  })
+
+  it('names the machine Home asked for, by the code it hands to the confirm screen', () => {
+    namePairConfirmServer('home-code', '  build-box ')
+    expect(pairConfirmServerName('home-code')).toBe('build-box')
+    namePairConfirmServer('blank-code', '   ')
+    expect(pairConfirmServerName('blank-code')).toBeNull()
   })
 
   it('caps a long server name without splitting an emoji at the limit', () => {

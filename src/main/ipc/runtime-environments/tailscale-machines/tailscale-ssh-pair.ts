@@ -5,7 +5,7 @@ import type {
   TailscaleMachinePairFailure
 } from '../../../../shared/remote-runtime/tailscale-machines/tailscale-machine-contract'
 import { resolveWithSshG, SSH_G_STDIO } from '../../../ssh/config/ssh-g-config-resolution'
-import { findSystemSsh } from '../../../ssh/system-transport/system-ssh-binary'
+import { findSystemSshAsync } from '../../../ssh/system-transport/system-ssh-binary'
 import {
   classifySshFailure,
   configuredSshUser,
@@ -26,7 +26,13 @@ export type SshLogin = {
 
 export type RemotePairingLink =
   | { ok: true; link: string }
-  | { ok: false; failure: TailscaleMachinePairFailure }
+  | {
+      ok: false
+      failure: Extract<
+        TailscaleMachinePairFailure,
+        'ssh-missing' | 'ssh-login' | 'ssh-host-key' | 'ssh-unreachable' | 'no-pairing-link'
+      >
+    }
 
 export function localAccountName(): string | null {
   try {
@@ -87,8 +93,10 @@ export async function fetchPairingLinkOverSsh(args: {
   user: string
   os: TailscaleMachineOs
   address: string
+  /** Asks for a phone pairing offer rather than an access link. */
+  mobile?: boolean
 }): Promise<RemotePairingLink> {
-  const ssh = findSystemSsh()
+  const ssh = await findSystemSshAsync()
   if (!ssh) {
     return { ok: false, failure: 'ssh-missing' }
   }
@@ -96,7 +104,11 @@ export async function fetchPairingLinkOverSsh(args: {
   try {
     result = await runProcess({
       program: ssh,
-      args: buildPairSshArgs(args.login, args.user, remotePairCommand(args.os, args.address)),
+      args: buildPairSshArgs(
+        args.login,
+        args.user,
+        remotePairCommand(args.os, args.address, { mobile: args.mobile })
+      ),
       stdio: SSH_G_STDIO,
       timeoutMs: PAIR_TIMEOUT_MS,
       maxOutputBytes: 256 * 1024

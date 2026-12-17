@@ -23,6 +23,24 @@ describe('remotePairCommand', () => {
     )
   })
 
+  it('asks for a phone offer with --mobile in the same shapes, and never --relay', () => {
+    expect(remotePairCommand('linux', '100.64.0.10', { mobile: true })).toBe(
+      `sh -lc 'PATH="$HOME/.local/bin:/opt/orca-server/bin:$PATH"; orca-ide pair --mobile --address 100.64.0.10 || orca pair --mobile --address 100.64.0.10'`
+    )
+    expect(remotePairCommand('windows', '100.64.0.10', { mobile: true })).toBe(
+      '"%LOCALAPPDATA%\\Programs\\orca\\resources\\bin\\orca.exe" pair --mobile --address 100.64.0.10 || orca pair --mobile --address 100.64.0.10'
+    )
+    expect(remotePairCommand('macOS', '100.64.0.10', { mobile: true })).toBe(
+      "sh -lc '/Applications/Orca.app/Contents/Resources/bin/orca pair --mobile --address 100.64.0.10 || orca pair --mobile --address 100.64.0.10'"
+    )
+    for (const os of ['linux', 'windows', 'macOS'] as const) {
+      expect(remotePairCommand(os, '100.64.0.10', { mobile: true })).not.toContain('--relay')
+      expect(remotePairCommand(os, '100.64.0.10', { mobile: false })).toBe(
+        remotePairCommand(os, '100.64.0.10')
+      )
+    }
+  })
+
   it('refuses anything but a tailnet IPv4, since it lands in a remote shell line', () => {
     for (const address of [
       '192.168.1.20',
@@ -33,6 +51,7 @@ describe('remotePairCommand', () => {
       ''
     ]) {
       expect(() => remotePairCommand('linux', address)).toThrow()
+      expect(() => remotePairCommand('linux', address, { mobile: true })).toThrow()
     }
   })
 })
@@ -42,6 +61,12 @@ describe('extractPairingLink', () => {
     expect(extractPairingLink(`Access link for another Orca:\r\n${LINK}\r\n`)).toBe(LINK)
     expect(extractPairingLink(`\u001b[1m${LINK}\u001b[0m`)).toBe(LINK)
     expect(extractPairingLink(`"${LINK}" then orca://pair?code=second`)).toBe(LINK)
+  })
+
+  it('takes the link after the QR code that `orca pair --mobile` prints', () => {
+    const qr = ['█▀▀▀▀▀█ ▄▀▄ █▀▀▀▀▀█', '█ ███ █ ▀█▀ █ ███ █', '▀▀▀▀▀▀▀ ▀ ▀ ▀▀▀▀▀▀▀'].join('\n')
+    const stdout = `${qr}\n\nScan with Orca Mobile (Pair), or paste this link:\n${LINK}\n\nThe client will connect to ws://100.64.0.10:6768.\n`
+    expect(extractPairingLink(stdout)).toBe(LINK)
   })
 
   it('finds nothing without a pairing link', () => {

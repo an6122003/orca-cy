@@ -1352,7 +1352,9 @@
     "sessionsView.cloud",
     "sessionsView.openCloud",
     "sessionsView.redownloadCloud",
-    "sessionsView.snapshot"
+    "sessionsView.snapshot",
+    "tailscaleMachines.list",
+    "tailscaleMachines.pairPhone"
   ],
   "hostWindow": {
     "refused": ["terminal.reveal"],

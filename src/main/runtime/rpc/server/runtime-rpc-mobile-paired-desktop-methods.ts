@@ -31,6 +31,9 @@ export const PAIRED_DESKTOP_METHODS = [
   'sessionsView.cloud',
   'sessionsView.openCloud',
   'sessionsView.redownloadCloud',
+  // Home's Tailscale machines: this computer lists its tailnet and pairs one for the phone over SSH.
+  'tailscaleMachines.list',
+  'tailscaleMachines.pairPhone',
   // The agents shared with this computer's account, and the phone's own key to each.
   SHARED_BOTS_PHONE_LIST_METHOD,
   SHARED_BOTS_PHONE_PROVISION_METHOD,

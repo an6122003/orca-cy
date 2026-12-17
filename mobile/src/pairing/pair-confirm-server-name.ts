@@ -27,20 +27,29 @@ export function keepPairConfirmServerName(href: string): string {
     const field = fields.find((entry) => entry.startsWith(`${name}=`))
     return field === undefined ? null : decoded(field.slice(name.length + 1))
   }
-  const server = valueOf('server')?.trim()
+  const server = valueOf('server')
   const code = valueOf('code')
-  if (server && code) {
-    namesByCode.delete(code)
-    namesByCode.set(code, sliceAtCodeUnitLimit(server, NAME_MAX_CHARS))
-    for (const oldest of namesByCode.keys()) {
-      if (namesByCode.size <= KEPT_NAMES) {
-        break
-      }
-      namesByCode.delete(oldest)
-    }
+  if (server !== null && code) {
+    namePairConfirmServer(code, server)
   }
   const kept = fields.filter((entry) => !entry.startsWith('server='))
   return `${PAIR_CONFIRM_PATH}?${kept.join('&')}`
+}
+
+/** Names the server on pair-confirm for this code, as Home does for a machine it asked for the phone. */
+export function namePairConfirmServer(code: string, server: string): void {
+  const name = server.trim()
+  if (!name || !code) {
+    return
+  }
+  namesByCode.delete(code)
+  namesByCode.set(code, sliceAtCodeUnitLimit(name, NAME_MAX_CHARS))
+  for (const oldest of namesByCode.keys()) {
+    if (namesByCode.size <= KEPT_NAMES) {
+      break
+    }
+    namesByCode.delete(oldest)
+  }
 }
 
 export function pairConfirmServerName(code: string | undefined): string | null {

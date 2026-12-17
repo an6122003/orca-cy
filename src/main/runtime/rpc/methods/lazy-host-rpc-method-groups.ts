@@ -24,6 +24,11 @@ export const LAZY_HOST_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
     }
   ),
   prefixRpcMethodGroup(
+    ['tailscaleMachines.'],
+    async () =>
+      (await import('./tailscale-machines/tailscale-machines-methods')).TAILSCALE_MACHINE_METHODS
+  ),
+  prefixRpcMethodGroup(
     [],
     async () =>
       (await import('./client-events/runtime-client-capabilities'))

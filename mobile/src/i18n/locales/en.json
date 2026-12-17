@@ -1033,6 +1033,29 @@
     "computers": {
       "pairComputer": "Pair a computer"
     },
+    "tailscaleMachines": {
+      "heading": "Tailscale machines",
+      "via": "From {{computer}}",
+      "pair": "Pair",
+      "pairing": "Getting a pairing link…",
+      "orcaNotRunning": "Orca not running",
+      "phoneHint": "Turn on the Tailscale app on this phone to reach these machines.",
+      "osLinux": "Linux",
+      "osWindows": "Windows",
+      "osMac": "macOS",
+      "noTailscale": "Tailscale isn’t running on {{computer}}.",
+      "machineOffline": "This machine left Tailscale. Try again.",
+      "needsSshUser": "No SSH user for this machine. Pair it from Settings on {{computer}}.",
+      "sshMissing": "{{computer}} has no ssh client.",
+      "sshLogin": "SSH login failed. Add {{computer}}’s SSH key on this machine.",
+      "sshHostKey": "{{computer}} doesn’t trust this machine’s SSH key yet. Connect once with ssh there.",
+      "sshUnreachable": "Couldn’t reach SSH on this machine, or it took too long.",
+      "noPairingLink": "Couldn’t find Orca on this machine, or it gave no pairing link.",
+      "busy": "{{computer}} is pairing another machine. Try again in a moment.",
+      "timedOut": "{{computer}} took too long to answer. Try again.",
+      "offline": "{{computer}} is offline.",
+      "failed": "Couldn’t get a pairing link. Try again."
+    },
     "hostCard": {
       "activeCount": "{{count}} active",
       "workspaceCount_one": "{{count}} workspace",

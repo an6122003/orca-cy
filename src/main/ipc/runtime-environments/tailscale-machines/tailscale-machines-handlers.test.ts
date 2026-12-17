@@ -12,7 +12,7 @@ import { listTailscaleMachines, pairTailscaleMachine } from './tailscale-machine
 
 vi.mock('@orca/process-host', () => ({ runProcess: vi.fn() }))
 vi.mock('../../../ssh/system-transport/system-ssh-binary', () => ({
-  findSystemSsh: () => '/usr/bin/ssh'
+  findSystemSshAsync: async () => '/usr/bin/ssh'
 }))
 vi.mock('../../../ssh/config/ssh-g-config-resolution', () => ({
   SSH_G_STDIO: 'pipe',

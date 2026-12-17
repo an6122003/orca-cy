@@ -18,6 +18,7 @@ import type { HostCatalogEntry } from '../../host-catalog/host-profile'
 import { MobileHomeAppUpdateCard } from '../MobileHomeAppUpdateCard'
 import { MobileHomeEmptyState } from '../MobileHomeEmptyState'
 import { MobileHomeHostList } from '../MobileHomeHostList'
+import { MobileHomeTailscaleMachines } from '../tailscale/MobileHomeTailscaleMachines'
 import { MobileHomeAppMoveBanner } from '../MobileHomeAppMoveBanner'
 import { MobileHomeActiveAgents } from '../MobileHomeActiveAgents'
 import { MobileHomeBots } from '../MobileHomeBots'
@@ -149,6 +150,7 @@ export function MobileHomeFeedTab(props: {
               onOpenActions={props.onOpenHostActions}
               onPairDesktop={props.onPairDesktop}
             />
+            <MobileHomeTailscaleMachines data={data} active={props.active} />
             <MobileHomeTasksSection
               connectedHosts={data.connectedHosts}
               onOpen={props.onOpenTasks}

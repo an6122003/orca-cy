@@ -18,13 +18,23 @@ export function configuredSshUser(
     : resolvedUser
 }
 
+export type RemotePairCommandOptions = {
+  /** A phone pairing offer (`--mobile`) instead of an access link for another Orca. */
+  mobile?: boolean
+}
+
 /** The command the machine's login shell runs; `address` must be a validated tailnet IPv4. */
-export function remotePairCommand(os: TailscaleMachineOs, address: string): string {
+export function remotePairCommand(
+  os: TailscaleMachineOs,
+  address: string,
+  options: RemotePairCommandOptions = {}
+): string {
   // The address is interpolated into a remote shell line, so nothing but a tailnet IPv4 passes.
   if (!isTailnetIPv4Address(address)) {
     throw new Error('Pairing needs a Tailscale IPv4 address.')
   }
-  const pair = `pair --address ${address}`
+  // Never --relay: the phone dials the machine's tailnet address directly.
+  const pair = `pair${options.mobile ? ' --mobile' : ''} --address ${address}`
   switch (os) {
     case 'linux':
       return `sh -lc 'PATH="$HOME/.local/bin:/opt/orca-server/bin:$PATH"; orca-ide ${pair} || orca ${pair}'`
