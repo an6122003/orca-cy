@@ -215,6 +215,8 @@ export function createRuntimeEnvironmentsApi(): PreloadApi['runtimeEnvironments'
     call: callWebRuntimeEnvironment,
     // Explicit undefined keeps the web fallback proxy from claiming a browser can forward ports.
     portForwards: undefined,
+    // A browser can't run the Tailscale CLI or ssh.
+    tailscaleMachines: undefined,
     ...createWebRuntimeSubscriptionApiControl(pendingSubscriptions),
     subscribe: createWebRuntimeEnvironmentSubscriber(pendingSubscriptions)
   }

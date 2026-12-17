@@ -6,6 +6,7 @@ import type {
 import type { ManagedOrcadPreloadApi } from './managed-orcad-api'
 import type { RuntimePortForwardsPreloadApi } from './runtime-port-forwards-api'
 import type { WslHostsPreloadApi } from '../wsl/wsl-hosts-api'
+import type { TailscaleMachinesPreloadApi } from './tailscale-machines-api'
 import type { RuntimeHostStatusSnapshot } from '../../../shared/remote-runtime/host-status/runtime-host-status'
 import type {
   RuntimeRendererSyncWindowGraph,
@@ -209,6 +210,8 @@ export type RuntimeApi = {
     portForwards?: RuntimePortForwardsPreloadApi
     // Only Windows desktops (or e2e fakes) host WSL distros.
     wslHosts?: WslHostsPreloadApi
+    // Only desktop clients read the local Tailscale CLI and run ssh.
+    tailscaleMachines?: TailscaleMachinesPreloadApi
   }
   wsl: {
     isAvailable: () => Promise<boolean>

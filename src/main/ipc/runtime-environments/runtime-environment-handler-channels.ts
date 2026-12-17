@@ -28,6 +28,8 @@ export const RUNTIME_ENVIRONMENT_HANDLER_CHANNELS = [
   'runtimeEnvironments:sendSubscriptionBinary',
   'runtimeEnvironments:linkSshAccess',
   'runtimeEnvironments:unlinkSshAccess',
+  'runtimeEnvironments:listTailscaleMachines',
+  'runtimeEnvironments:pairTailscaleMachine',
   'runtimeEnvironments:deployOrcad',
   'runtimeEnvironments:getOrcadStatus',
   'runtimeEnvironments:updateOrcad',

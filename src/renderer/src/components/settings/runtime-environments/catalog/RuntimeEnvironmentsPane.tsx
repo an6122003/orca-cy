@@ -25,6 +25,7 @@ import { RuntimeShareComputerSection } from '../pairing/runtime-share-computer-s
 import { useRuntimeServersPage } from '../runtime-servers-page-context'
 import { openRemoteServerUpdateDialog } from '../updates/RemoteServerUpdateDialog'
 import { WslHostsSection } from '../../wsl/hosts/WslHostsSection'
+import { TailscaleMachinesSection } from '../tailscale-machines/TailscaleMachinesSection'
 import { useManagedServerCatalog } from '../managed-servers/use-managed-server-catalog'
 import { useRuntimeEnvironmentCatalog } from './use-runtime-environment-catalog'
 import { useRuntimeEnvironmentConnectionActions } from './use-runtime-environment-connection-actions'
@@ -251,6 +252,8 @@ export function RuntimeEnvironmentsPane({
           onUseThisComputer={(trigger) => requestSwitch(LOCAL_RUNTIME_VALUE, trigger)}
         />
       </div>
+
+      <TailscaleMachinesSection onPaired={loadEnvironments} />
 
       {managedCatalog.loadFailed ? (
         <p className="text-xs text-destructive">

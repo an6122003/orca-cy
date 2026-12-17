@@ -100,6 +100,15 @@ export function registerLazyRuntimeEnvironmentHandlers(
   )
 
   registerLazyIpcHandleGroup(
+    ['runtimeEnvironments:listTailscaleMachines', 'runtimeEnvironments:pairTailscaleMachine'],
+    async (ipc) => {
+      const { registerTailscaleMachinesHandlers } =
+        await import('./tailscale-machines/tailscale-machines-handlers')
+      registerTailscaleMachinesHandlers({ getUserDataPath, invalidateTransport }, ipc)
+    }
+  )
+
+  registerLazyIpcHandleGroup(
     ['runtimeEnvironments:deployOrcad', 'runtimeEnvironments:getOrcadStatus'],
     async (ipc) => {
       const { registerOrcadRuntimeLifecycleHandlers } =

@@ -104,6 +104,17 @@ You can also add it from the sidebar: in the add-project menu, open the project 
   caption="On the client: name the server, paste its access link, and add it. The pairing code is redacted in this example."
 />
 
+### Or pair a Tailscale machine from the list
+
+If this computer can already log in to the server with `ssh`, you can skip copying the link. **Settings → Remote Orca Servers → Your Tailscale machines** lists the Linux, Windows and macOS computers on your tailnet that are online, with their system and Tailscale address, and shows **Orca running** where Orca answers on its default port (6768).
+
+Click **Pair** beside a machine. Orca logs in over SSH, runs `orca pair --address <its Tailscale address>` there (`orca-ide` on Linux), and saves the printed access link the same way **Add server** does, named after the machine. Orca doesn't show or log the link. The row then reads **Paired** and the server appears in the list above. Click **Refresh** to check again.
+
+- Orca uses your `ssh` with `~/.ssh/config` and your SSH agent, and never asks for a password. If your SSH config names a user for the machine's address or MagicDNS name, Orca uses it; otherwise type the **SSH user** beside **Pair**.
+- The first login to a machine accepts its SSH host key, as answering "yes" would, unless your SSH config sets a stricter `StrictHostKeyChecking`. A changed host key still fails.
+- On a Windows machine, Orca runs its CLI from the default install folder (`%LOCALAPPDATA%\Programs\orca`) through OpenSSH's default `cmd` shell, then `orca` on `PATH`.
+- If SSH login fails, add this computer's SSH key on that machine, or pair with an access link as above.
+
 Adding a server saves it without forcing every new project onto it. Change **New projects open on** in **Settings → Remote Orca Servers** only when you want server-routed projects, terminals, provider checks, and browser or mobile handoff to use that server by default.
 
 ## Use the remote server
