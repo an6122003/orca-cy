@@ -10,7 +10,7 @@ type Row = RuntimeMobileSessionBrowserTab
 
 /** `faviconUrl` and the page fields are present only when the shown page has a live guest. */
 export type BrowserTabLiveRowFields = Required<Pick<Row, 'certificateFailure'>> &
-  Pick<Row, 'audible' | 'audioMuted'> &
+  Pick<Row, 'audible' | 'audioMuted' | 'agentDriving' | 'agentSessionId'> &
   Partial<
     Pick<
       Row,
@@ -30,14 +30,16 @@ export type BrowserTabLiveRowReads = Pick<
   | 'getBrowserPageRemoteTabFaviconUrl'
   | 'getBrowserPageCertificateFailure'
   | 'getBrowserPageAudioRowFields'
+  | 'getBrowserPageAgentRowFields'
   | 'isBrowserTabAudioMuted'
 >
 
 /** The page's guest when it has one; injected so this file stays free of electron. */
 export type LiveGuestOf = (browserPageId: string) => LiveGuest | null
 
-/** The shown page's address, title, navigation, icon and certificate error; sound when any of the
- *  tab's pages has it, as its tab strip shows. No agent mark: a window page's row never carried one. */
+/** The shown page's address, title, navigation, icon and certificate error; sound and the agent
+ *  mark when any of the tab's pages has them, as its tab strip shows, with the chat whose agent
+ *  drove it. */
 export function readBrowserTabLiveRowFields(
   reads: BrowserTabLiveRowReads,
   liveGuest: LiveGuestOf,
@@ -53,7 +55,23 @@ export function readBrowserTabLiveRowFields(
     certificateFailure: shownPageId ? reads.getBrowserPageCertificateFailure(shownPageId) : null,
     ...(audible ? { audible: true as const } : {}),
     // The tab's mute, kept while its pages are freed, as the window's tab strip keeps it.
-    ...(reads.isBrowserTabAudioMuted(browserTabId) ? { audioMuted: true as const } : {})
+    ...(reads.isBrowserTabAudioMuted(browserTabId) ? { audioMuted: true as const } : {}),
+    ...readTabAgentFields(reads, pages)
+  }
+}
+
+/** The mark while an agent drives any of the tab's pages. The chat is the driven page's; with none
+ *  driven, the first page's (the shown one leads) that a chat's agent drove last. */
+function readTabAgentFields(
+  reads: BrowserTabLiveRowReads,
+  pages: readonly string[]
+): Pick<Row, 'agentDriving' | 'agentSessionId'> {
+  const fields = pages.map((pageId) => reads.getBrowserPageAgentRowFields(pageId))
+  const driven = fields.find((page) => page.agentDriving)
+  const agentSessionId = (driven ?? fields.find((page) => page.agentSessionId))?.agentSessionId
+  return {
+    ...(driven ? { agentDriving: true as const } : {}),
+    ...(agentSessionId ? { agentSessionId } : {})
   }
 }
 

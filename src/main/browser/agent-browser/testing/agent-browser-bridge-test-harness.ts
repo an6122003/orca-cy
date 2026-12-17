@@ -54,6 +54,7 @@ export function mockBrowserManager(
     runPageCommand: (_pageId: string, _caller: unknown, execute: () => Promise<unknown>) =>
       execute(),
     isAgentUsingPage: () => false,
+    getBrowserPageAgentRowFields: () => ({}),
     handOverAgentActivity: () => {},
     ...overrides
   } as unknown as BrowserManager

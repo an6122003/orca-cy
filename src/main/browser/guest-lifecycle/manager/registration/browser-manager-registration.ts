@@ -141,6 +141,8 @@ export abstract class BrowserManagerRegistration extends BrowserManagerGuestPoli
     }
     if (reason === 'page-closed') {
       closeBrowserMemoryPage(browserTabId)
+      // A closed page forgets its chat; a freed one's row still leads that chat back to it.
+      this.agentActivity.sessions.forget(browserTabId)
       this.mutedOffscreenPageIds.delete(browserTabId)
       this.setHeldAgentViewport(browserTabId, null)
       this.paneViewportByTabId.delete(browserTabId)

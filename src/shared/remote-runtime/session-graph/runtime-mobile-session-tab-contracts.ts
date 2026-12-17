@@ -133,6 +133,10 @@ export type RuntimeMobileSessionBrowserTab = {
   audioMuted?: true
   /** An agent is using the page; absent otherwise and from older hosts. */
   agentDriving?: true
+  /** The chat (Orca session id, its agent's ORCA_AGENT_SESSION_ID) whose agent last ran a browser
+   *  command on the page. Outlives the agent mark until another agent drives the page or it closes;
+   *  absent when no chat's agent has, and from older hosts. */
+  agentSessionId?: string
   color?: string | null
   isPinned?: boolean
   isActive: boolean

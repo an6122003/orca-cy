@@ -3,6 +3,7 @@ import type { TextInputInstance } from 'react-native'
 import { MobileNativeChatBackgroundTasks } from '../../input/tasks/MobileNativeChatBackgroundTasks'
 import { MobileNativeChatDockedTaskList } from '../../input/tasks/MobileNativeChatDockedTaskList'
 import { MobileNativeChatWorkerDock } from '../../input/tasks/MobileNativeChatWorkerDock'
+import { MobileNativeChatBrowserStrip } from '../live/MobileNativeChatBrowserStrip'
 import type { WorkerDockEntry } from '../../../../../../src/shared/orchestration/dock/worker-dock'
 import type { MobileWorkerApproval } from '../../input/prompts/use-mobile-worker-approvals'
 import type { NativeChatTaskList } from '../../../../../../src/shared/native-chat/input/task-lists/native-chat-task-list'
@@ -94,6 +95,8 @@ export function useMobileNativeChatComposerTray({
               conversationKey: sessionKey
             })
           : null,
+        // Reads the chat's driven browser tab from the session screen's context; empty elsewhere.
+        createElement(MobileNativeChatBrowserStrip, { key: `${sessionKey}:browser-strip` }),
         backgroundTasks
           ? // Use distinct conversation keys so pending actions stay scoped and each tray section survives changes to the other.
             createElement(MobileNativeChatBackgroundTasks, {

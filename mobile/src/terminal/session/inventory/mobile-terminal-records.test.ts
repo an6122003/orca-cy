@@ -1,5 +1,8 @@
 import { expect, it } from 'vitest'
-import { mergeTerminalListWithKnownRecords } from './mobile-terminal-records'
+import {
+  mergeTerminalListWithKnownRecords,
+  mobileSessionTabsEqual
+} from './mobile-terminal-records'
 
 it('keeps each split pane its session title when terminal.list repeats the tab name', () => {
   const listed = ['a', 'b', 'c'].map((handle) => ({
@@ -32,4 +35,40 @@ it('keeps each split pane its session title when terminal.list repeats the tab n
     'pnpm dev',
     'zsh'
   ])
+})
+
+const browserTab = {
+  type: 'browser' as const,
+  id: 'page-1',
+  title: 'App Store Connect',
+  browserWorkspaceId: 'page-1',
+  browserPageId: 'page-1',
+  url: 'https://appstoreconnect.apple.com/',
+  loading: false,
+  canGoBack: false,
+  canGoForward: false,
+  isActive: false
+}
+
+it('takes a browser tab whose agent mark starts or ends', () => {
+  const driven = { ...browserTab, agentDriving: true as const, agentSessionId: 'chat-a' }
+  expect(mobileSessionTabsEqual([driven], [{ ...driven }])).toBe(true)
+  expect(mobileSessionTabsEqual([driven], [{ ...browserTab, agentSessionId: 'chat-a' }])).toBe(
+    false
+  )
+  expect(mobileSessionTabsEqual([{ ...browserTab, agentSessionId: 'chat-a' }], [driven])).toBe(
+    false
+  )
+})
+
+it('takes a browser tab another chat drives', () => {
+  expect(
+    mobileSessionTabsEqual(
+      [{ ...browserTab, agentSessionId: 'chat-b' }],
+      [{ ...browserTab, agentSessionId: 'chat-a' }]
+    )
+  ).toBe(false)
+  expect(mobileSessionTabsEqual([browserTab], [{ ...browserTab, agentSessionId: 'chat-a' }])).toBe(
+    false
+  )
 })

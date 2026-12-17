@@ -64,6 +64,7 @@ export function hasLiveBrowserGuest(
       live.loadError !== undefined ||
       live.audible === true ||
       live.audioMuted === true ||
+      live.agentDriving === true ||
       live.certificateFailure !== null
     ) {
       return true

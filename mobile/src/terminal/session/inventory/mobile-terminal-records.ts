@@ -195,7 +195,9 @@ function mobileSessionTabEqual(
         a.clientHost?.deviceName === b.clientHost?.deviceName &&
         a.clientHost?.offline === b.clientHost?.offline &&
         a.certificateFailure?.challengeId === b.certificateFailure?.challengeId &&
-        a.certificateFailure?.canProceed === b.certificateFailure?.canProceed
+        a.certificateFailure?.canProceed === b.certificateFailure?.canProceed &&
+        a.agentDriving === b.agentDriving &&
+        a.agentSessionId === b.agentSessionId
       )
     case 'agent-session':
       return (

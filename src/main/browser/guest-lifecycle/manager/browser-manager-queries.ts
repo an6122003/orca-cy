@@ -14,6 +14,7 @@ import {
 } from '../../routing/guest-authority/browser-route-guest-popup-ownership'
 import { browserPopupPageId, browserPopupPageWebContentsId } from '../popups/browser-popup-page-id'
 import { readGuestNavigationState } from '../navigation/browser-guest-navigation-state'
+import type { BrowserPageAgentRowFields } from '../page-activity/browser-agent-page-sessions'
 
 export abstract class BrowserManagerQueries extends BrowserManagerRegistration {
   /** A window page's row fields changed: main-written rows take them (layout-owner path). */
@@ -213,6 +214,15 @@ export abstract class BrowserManagerQueries extends BrowserManagerRegistration {
       return null
     }
     return { loading: guest.isLoadingMainFrame(), ...readGuestNavigationState(guest) }
+  }
+
+  /** The agent mark while an agent drives the page, and the chat whose agent drove it last; both
+   *  only when set, so older readers see none. */
+  getBrowserPageAgentRowFields(browserPageId: string): BrowserPageAgentRowFields {
+    return this.agentActivity.sessions.rowFields(
+      browserPageId,
+      this.isAgentUsingPage(browserPageId)
+    )
   }
 
   /** Session rows carry sound flags only when set, so silent pages and older readers see none. */

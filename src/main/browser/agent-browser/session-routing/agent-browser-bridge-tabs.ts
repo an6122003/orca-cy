@@ -3,6 +3,7 @@ import type {
   BrowserTabInfo,
   BrowserTabListResult
 } from '../../../../shared/browser/runtime/runtime-browser-contracts'
+import type { RuntimeMobileSessionBrowserTab } from '../../../../shared/remote-runtime/session-graph/runtime-mobile-session-tab-contracts'
 import { BrowserError } from '../../browser-error'
 import type { ResolvedBrowserCommandTarget } from './agent-browser-command-target'
 import { AgentBrowserBridgeState } from './agent-browser-bridge-state'
@@ -133,15 +134,12 @@ export abstract class AgentBrowserBridgeTabs extends AgentBrowserBridgeState {
   ): { loading: boolean; canGoBack: boolean; canGoForward: boolean } | null {
     return this.browserManager.getBrowserPageNavigationState(browserPageId)
   }
-  /** A server page's sound and agent flags, which its session row carries only when set. */
-  getPageRowFields(browserPageId: string): {
-    audible?: true
-    audioMuted?: true
-    agentDriving?: true
-  } {
+  /** A server page's sound and agent fields (the mark and the chat that drove it last), which its
+   *  session row carries only when set. */
+  getPageRowFields(browserPageId: string): Partial<RuntimeMobileSessionBrowserTab> {
     return {
       ...this.browserManager.getBrowserPageAudioRowFields(browserPageId),
-      ...(this.isAgentUsingPage(browserPageId) && { agentDriving: true as const })
+      ...this.browserManager.getBrowserPageAgentRowFields(browserPageId)
     }
   }
   onTabChanged(webContentsId: number, worktreeId?: string): void {

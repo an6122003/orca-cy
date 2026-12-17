@@ -5095,6 +5095,11 @@
       "serverUnsupported": "This server can't switch agents yet",
       "hostUnreachable": "Can't reach {{host}}",
       "loadFailed": "Couldn't load agents"
+    },
+    "browserStrip": {
+      "openLive": "Open {{title}}, agent is using it",
+      "open": "Open {{title}}",
+      "live": "Live"
     }
   },
   "sourceControl": {

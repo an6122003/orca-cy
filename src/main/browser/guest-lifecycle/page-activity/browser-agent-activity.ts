@@ -19,6 +19,7 @@ import {
   type RemoteCliBrowserController
 } from '../../../runtime/desktop-browser-bridge/remote-cli-browser-scope'
 import { AGENT_PAGE_ACTIVITY_IDLE_MS } from '../../agent-browser/session-routing/person-pick-hold'
+import { BrowserAgentPageSessions } from './browser-agent-page-sessions'
 
 const CURSOR_ARRIVAL_TIMEOUT_MS = 1500
 
@@ -61,7 +62,8 @@ type BrowserAgentActivityDeps = {
   pageIdForGuest: (guestWebContentsId: number) => string | null
   rendererForPage: (browserPageId: string) => WebContents | null
   worktreeForPage: (browserPageId: string) => string | null
-  /** The page started or stopped being agent-driven; hosts republish its session row. */
+  /** The page started or stopped being agent-driven, or another chat's agent drove it; hosts
+   *  republish its session row. */
   onPageActiveChanged?: (browserPageId: string) => void
 }
 
@@ -80,6 +82,8 @@ export class BrowserAgentActivity {
     string,
     Set<(point: BrowserAgentPointerPoint) => void>
   >()
+  /** The chat whose agent last drove each page, which its session row names. */
+  readonly sessions = new BrowserAgentPageSessions()
   private sequence = 0
   private listening = false
 
@@ -91,6 +95,7 @@ export class BrowserAgentActivity {
       return NOT_AN_AGENT
     }
     let page = this.pages.get(browserPageId)
+    const started = !page
     if (!page) {
       page = {
         commands: 0,
@@ -100,10 +105,13 @@ export class BrowserAgentActivity {
         agentSessionId: undefined
       }
       this.pages.set(browserPageId, page)
-      this.deps.onPageActiveChanged?.(browserPageId)
     }
     page.controller = remoteCliBrowserScopeController() ?? null
     page.agentSessionId = getActiveRpcAgentSessionId()
+    // Named before the host rereads the row: a new mark, or another chat's agent on the page.
+    if (this.sessions.record(browserPageId, page.agentSessionId) || started) {
+      this.deps.onPageActiveChanged?.(browserPageId)
+    }
     // Every command republishes, so a reloaded or newly attached window catches up.
     this.publish(browserPageId, true, page)
     if (page.idleTimer) {
@@ -143,6 +151,8 @@ export class BrowserAgentActivity {
   handOver(fromPageId: string, toPageId: string): void {
     const existing = this.pages.get(toPageId)
     const from = this.pages.get(fromPageId)
+    // The popup closed; its opener carries on as the agent's page.
+    this.sessions.forget(fromPageId)
     // A running command restarts the idle window itself when it settles.
     if (!from || (existing && existing.commands > 0)) {
       return
@@ -157,6 +167,7 @@ export class BrowserAgentActivity {
     this.restartIdleWindow(toPageId, page)
     if (!existing) {
       this.pages.set(toPageId, page)
+      this.sessions.record(toPageId, page.agentSessionId)
       this.publish(toPageId, true, page)
       this.deps.onPageActiveChanged?.(toPageId)
     }

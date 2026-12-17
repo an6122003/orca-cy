@@ -28,7 +28,13 @@ export type MobileBrowserTab = Pick<
   Partial<
     Pick<
       RuntimeMobileSessionBrowserTab,
-      'faviconUrl' | 'certificateFailure' | 'browserProfileId' | 'clientHost'
+      | 'faviconUrl'
+      | 'certificateFailure'
+      | 'browserProfileId'
+      | 'clientHost'
+      // Which chat's agent drives the page, for that chat's browser strip.
+      | 'agentDriving'
+      | 'agentSessionId'
     >
   >
 
