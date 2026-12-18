@@ -3,6 +3,7 @@ import { translateSearchKeyword } from '../search/settings-search-keywords'
 import { createLocalizedCatalog } from '@/i18n/localized-catalog'
 import { getRendererAppPlatform } from '@/app-shell/platform/renderer-app-platform'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
+import { getPrivateActionPillCatalog } from './private-action-pill-search'
 
 const getNotificationsCatalog = createLocalizedCatalog(() => [
   {
@@ -287,8 +288,11 @@ const getDockBadgeCatalog = createLocalizedCatalog(() => [
 ])
 
 export function getNotificationsPaneSearchEntries(): ReturnType<typeof getNotificationsCatalog> {
-  // Only the macOS desktop app shows the Dock row.
-  return getRendererAppPlatform() === 'darwin' && !isWebClientLocation()
-    ? [...getNotificationsCatalog(), ...getDockBadgeCatalog()]
-    : getNotificationsCatalog()
+  if (isWebClientLocation()) {
+    return getNotificationsCatalog()
+  }
+  // Only the macOS desktop app shows the Dock row; every desktop app shows the pill row.
+  return getRendererAppPlatform() === 'darwin'
+    ? [...getNotificationsCatalog(), ...getDockBadgeCatalog(), ...getPrivateActionPillCatalog()]
+    : [...getNotificationsCatalog(), ...getPrivateActionPillCatalog()]
 }

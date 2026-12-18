@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import { SettingsGroup } from '../section-layout/SettingsGroup'
 import { Button } from '../../ui/button'
-import { BellRing, Bot, CircleDot, EyeOff, MessageCircleQuestion, Siren } from 'lucide-react'
+import { BellRing, Bot, CircleDot, EyeOff, Lock, MessageCircleQuestion, Siren } from 'lucide-react'
 import { isMac } from '@/app-shell/chrome/app-window-chrome'
 import { isWebClientLocation } from '@/app-shell/platform/web-client-location'
 import { useAppStore } from '@/store/index'
@@ -238,6 +238,23 @@ export function NotificationsPane({
             }
           />
         ) : null}
+
+        {isWebClientLocation() ? null : (
+          <NotificationSettingToggle
+            icon={<Lock className="size-4" />}
+            label={t('settings.notifications.privateActionPill.label', 'Private action pill')}
+            description={t(
+              'settings.notifications.privateActionPill.description',
+              'When a chat or bot needs you, show a small pill instead of the details. Click it to see them.'
+            )}
+            checked={notificationSettings.privateActionPill}
+            onToggle={() =>
+              void updateNotificationSettings({
+                privateActionPill: !notificationSettings.privateActionPill
+              })
+            }
+          />
+        )}
 
         <NotificationSoundSection
           notificationSettings={notificationSettings}

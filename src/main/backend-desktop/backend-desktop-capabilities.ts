@@ -52,6 +52,10 @@ export function backendDocumentRole(contents: WebContents): BackendDocumentRole 
     return null
   }
   const page = new URL(url).pathname.split('/').at(-1)
+  // The action pill shares the dev server root but holds no backend port.
+  if (page === 'action-pill.html') {
+    return null
+  }
   return page === 'space.html' ? 'space' : page === 'popout.html' ? 'popout' : 'main'
 }
 

@@ -1,0 +1,75 @@
+// The pill window's channels; each answers only the pill's own window, like the dashboard pop-out's.
+import type { IpcMainInvokeEvent } from 'electron'
+import type { IpcHandleRegistrar } from '../ipc/lazy-ipc-handle-group'
+import { senderIs } from '../window/app-window-registry'
+import {
+  isActionPillItemId,
+  readActionPillAnswer,
+  type ActionPillAnswerResult,
+  type ActionPillDetail,
+  type ActionPillItem,
+  type ActionPillState
+} from '../../shared/action-pill/action-pill-types'
+import type { ActionPillController } from './action-pill-controller'
+
+const HIDDEN: ActionPillState = { count: 0, expanded: false }
+// Bounds one drag step; a pill is never moved farther than any display is wide.
+const MAX_DRAG_DELTA = 100_000
+
+function isDragDelta(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value) && Math.abs(value) <= MAX_DRAG_DELTA
+}
+
+export function registerActionPillIpc(
+  ipc: IpcHandleRegistrar,
+  current: () => Promise<ActionPillController | null>
+): void {
+  const pill = async (event: IpcMainInvokeEvent): Promise<ActionPillController | null> =>
+    senderIs(event.sender, 'actionPill') ? current() : null
+
+  ipc.handle(
+    'actionPill:getState',
+    async (event): Promise<ActionPillState> => (await pill(event))?.state() ?? HIDDEN
+  )
+  ipc.handle('actionPill:expand', async (event): Promise<void> => {
+    const controller = await pill(event)
+    controller?.expand()
+  })
+  ipc.handle('actionPill:collapse', async (event): Promise<void> => {
+    const controller = await pill(event)
+    controller?.collapse()
+  })
+  ipc.handle('actionPill:list', async (event): Promise<ActionPillItem[]> => {
+    const controller = await pill(event)
+    return controller ? controller.list() : []
+  })
+  ipc.handle('actionPill:detail', async (event, id: unknown): Promise<ActionPillDetail | null> => {
+    const controller = await pill(event)
+    return controller && isActionPillItemId(id) ? controller.detail(id) : null
+  })
+  ipc.handle('actionPill:answer', async (event, raw: unknown): Promise<ActionPillAnswerResult> => {
+    const controller = await pill(event)
+    const answer = readActionPillAnswer(raw)
+    return { ok: controller && answer ? await controller.answer(answer) : false }
+  })
+  ipc.handle('actionPill:open', async (event, id: unknown): Promise<void> => {
+    const controller = await pill(event)
+    if (controller && isActionPillItemId(id)) {
+      controller.open(id)
+    }
+  })
+  ipc.handle('actionPill:dragStart', async (event): Promise<void> => {
+    const controller = await pill(event)
+    controller?.dragStart()
+  })
+  ipc.handle('actionPill:dragMove', async (event, dx: unknown, dy: unknown): Promise<void> => {
+    const controller = await pill(event)
+    if (controller && isDragDelta(dx) && isDragDelta(dy)) {
+      controller.dragMove(dx, dy)
+    }
+  })
+  ipc.handle('actionPill:dragEnd', async (event): Promise<void> => {
+    const controller = await pill(event)
+    controller?.dragEnd()
+  })
+}

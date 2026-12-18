@@ -41,6 +41,9 @@ export type NotificationSettings = {
   notifyHiddenWorkspaces: boolean
   /** macOS Dock unread-workspace count. Local only. */
   dockUnreadBadge: boolean
+  /** A small pill says only that something waits; its details show after a click. Banners for
+   *  those items carry no details while on. */
+  privateActionPill: boolean
 }
 
 /** The switches a host applies to its own phone pushes; sounds and per-source mutes stay with each client. */

@@ -25,6 +25,7 @@ import { MobileNotificationReplayBuffer } from './mobile-notification-replay'
 import type { NotificationPushCoverageRequest as PushCoverageRequest } from '../../../../shared/rpc-contract/notifications/notifications-params'
 import { notifyRuntimeListeners } from '../../events/runtime-listener-delivery'
 import { getRuntimeDesktopSurface } from '../../construction/runtime-desktop-surface'
+import { ownerNoticeBanner } from '../../../notifications/private-action-notification'
 import { MobileNotificationDismissalStore } from './mobile-notification-dismissal-store'
 import { DesktopClientPresenceTracker } from './desktop-client-presence-tracker'
 import type { DeliveredNotificationIdentity } from '../../../../shared/notifications/mobile-notification-identity'
@@ -300,7 +301,11 @@ export class RuntimeMobileNotificationController {
     settings:
       | Pick<
           NotificationSettings,
-          'enabled' | 'customSoundId' | 'customSoundPath' | 'customSoundVolume'
+          | 'enabled'
+          | 'customSoundId'
+          | 'customSoundPath'
+          | 'customSoundVolume'
+          | 'privateActionPill'
         >
       | undefined
   ): void {
@@ -318,7 +323,9 @@ export class RuntimeMobileNotificationController {
         volume: settings.customSoundVolume
       }
       try {
-        getRuntimeDesktopSurface().showNotification({ title, body, sound, worktreeId, paneKey })
+        const surface = getRuntimeDesktopSurface()
+        const banner = ownerNoticeBanner(settings, { id, title, body }, surface)
+        surface.showNotification({ ...banner, sound, worktreeId, paneKey })
       } catch {
         // Headless runtimes still relay the notice to phones.
       }

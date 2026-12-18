@@ -2715,6 +2715,15 @@
           "label": "Large chat history",
           "description": "Suggest deleting Orca chats with their workspace when chat history grows large."
         }
+      },
+      "privateActionPill": {
+        "label": "Private action pill",
+        "description": "When a chat or bot needs you, show a small pill instead of the details. Click it to see them.",
+        "search": {
+          "pill": "pill",
+          "private": "private",
+          "screenShare": "screen sharing"
+        }
       }
     },
     "automaticUpdates": {
@@ -27660,7 +27669,11 @@
     "agentTaskComplete": {
       "fallbackBody": "{{agentLabel}} {{statusText}}."
     },
-    "agentFallback": "Agent"
+    "agentFallback": "Agent",
+    "privateActionPill": {
+      "title": "Orca: action needed",
+      "body": "Something is waiting for you. Open the action pill to see it."
+    }
   },
   "sessionSearch": {
     "panel": {
@@ -35649,5 +35662,30 @@
       "hostAsleep": "{{host}} is asleep. These forwards work again once it's woken: open a terminal on it to wake it.",
       "hostNeedsUpdate": "{{host}} needs an update on {{machine}} before these forwards work."
     }
+  },
+  "actionPill": {
+    "collapsed": {
+      "one": "Action needed",
+      "many": "{{count}} actions waiting"
+    },
+    "close": "Close",
+    "back": "Back",
+    "loading": "Loading…",
+    "empty": "Nothing is waiting any more.",
+    "item": {
+      "bot": "{{name}} needs you ({{count}})",
+      "access": "{{person}} asks to use {{name}}",
+      "untitled": "Untitled chat"
+    },
+    "approval": {
+      "title": "Allow {{tool}}?"
+    },
+    "reply": {
+      "placeholder": "Type a reply",
+      "send": "Send"
+    },
+    "answerFailed": "That did not go through. The prompt may have changed.",
+    "openOnly": "Answer this one in Orca.",
+    "openInOrca": "Open in Orca"
   }
 }

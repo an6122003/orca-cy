@@ -43,6 +43,7 @@ vi.mock('../../ai-vault/discovery/ai-vault-session-sources-registry', () => ({
 }))
 vi.mock('../lazy-native-chat-handlers', () => ({ registerLazyNativeChatHandlers: vi.fn() }))
 vi.mock('../notifications/notifications', () => ({ registerNotificationHandlers: vi.fn() }))
+vi.mock('../../action-pill/register-action-pill', () => ({ registerActionPill: vi.fn() }))
 vi.mock('../browser/browser', () => ({
   setAgentBrowserBridgeRef: vi.fn(),
   registerBrowserHandlers: vi.fn()

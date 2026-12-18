@@ -31,6 +31,11 @@ import {
   closeDesktopNotification,
   showDesktopNotification
 } from '../../notifications/desktop-notification'
+import {
+  hidesAgentPromptDetails,
+  privateActionNotificationText
+} from '../../notifications/private-action-notification'
+import { translateMain } from '../../i18n/main-i18n'
 
 export function deliverNativeNotification(
   args: NotificationDispatchRequest,
@@ -43,6 +48,9 @@ export function deliverNativeNotification(
   }
   const notification = new Notification({
     ...notificationOptions,
+    ...(hidesAgentPromptDetails(settings, args)
+      ? privateActionNotificationText(translateMain)
+      : {}),
     ...macosNotificationIdentity(args)
   })
   if (args.notificationId) {
