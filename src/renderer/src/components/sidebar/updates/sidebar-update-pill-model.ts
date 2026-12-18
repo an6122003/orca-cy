@@ -3,6 +3,7 @@ import type { Translate } from '@/i18n/use-translate'
 import { isPairedWebClientWindow } from '@/app-shell/chrome/desktop-window-chrome'
 import type { AppState } from '@/store/types'
 import type { UpdateStatus } from '../../../../../shared/updater/update-status-types'
+import { ORCA_CY_PRODUCT_NAME } from '../../../../../shared/fork/orca-cy-identity'
 
 export type PillState = Pick<
   AppState,
@@ -95,19 +96,24 @@ export function deriveSidebarUpdatePillView(st: PillState, o: PillOpts = {}) {
         : t('sidebarPill.prep', 'Preparing…')
   } else if (appKind === 'fail') {
     phase = 'failed'
-    label = t('sidebarPill.orcaFail', 'Orca failed')
+    label = t('sidebarPill.appFail', '{{appName}} failed', { appName: ORCA_CY_PRODUCT_NAME })
     ak = 'retry'
   } else {
     phase = 'offer'
     if (appKind === 'ready' || appKind === 'ready-man') {
-      label = t('sidebarPill.ready', 'Orca ready')
-      title = appVer ? t('sidebarPill.readyTitle', 'Orca v{{v}} ready', { v: appVer }) : undefined
+      label = t('sidebarPill.appReady', '{{appName}} ready', { appName: ORCA_CY_PRODUCT_NAME })
+      title = appVer
+        ? t('sidebarPill.appReadyTitle', '{{appName}} v{{v}} ready', {
+            appName: ORCA_CY_PRODUCT_NAME,
+            v: appVer
+          })
+        : undefined
       ak = appKind === 'ready' ? 'restart' : null
     } else {
       label =
         appKind === 'wait'
           ? t('updates.installBlock.waitingLabel', 'Update waiting')
-          : t('sidebarPill.avail', 'Orca update')
+          : t('sidebarPill.appUpdate', '{{appName}} update', { appName: ORCA_CY_PRODUCT_NAME })
       ak = appKind === 'avail' ? 'update' : null
     }
   }

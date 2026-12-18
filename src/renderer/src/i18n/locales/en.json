@@ -3611,9 +3611,7 @@
     "selectAll": "Select All",
     "quitAndStopAllSessions": "Quit Completely...",
     "quitAndStopAllSessionsTooltip": "Also stops every terminal session, including running agents. Plain Quit keeps them running so Orca reattaches on next launch.",
-    "about": "About Orca",
     "cut": "Cut",
-    "hide": "Hide Orca",
     "hideOthers": "Hide Others",
     "minimize": "Minimize",
     "redo": "Redo",
@@ -3627,7 +3625,9 @@
     "moveWorkspaceToNewWindow": "Move Workspace to New Window",
     "moveTabToNewWindow": "Move Tab to New Window",
     "moveBackToMainWindow": "Move Back to Main Window",
-    "windowTitleFormat": "{{title}} — Orca"
+    "appWindowTitleFormat": "{{title}} — {{appName}}",
+    "aboutApp": "About {{appName}}",
+    "hideApp": "Hide {{appName}}"
   },
   "tray": {
     "openOrca": "Open Orca",
@@ -3731,7 +3731,6 @@
       "df1d56bf87": "The workspace shell hit an error.",
       "9e0b441a91": "Toggle right sidebar",
       "e81217c1b7": "Hide App Name",
-      "5096cbbc86": "Orca",
       "8b0b8eb54f": "Application menu",
       "caea5b51b9": "Restart now",
       "0a9e810705": "Changes won't be saved until restart. Your previous tabs are safe on disk.",
@@ -6179,8 +6178,6 @@
       },
       "UpdateCard": {
         "68b235d264": "Restart to Update",
-        "6714206e5a": "Orca v{{value0}} is downloaded. Restart when you're ready.",
-        "93794ea932": "Orca v{{value0}} is downloading.",
         "8acbdd3961": "Minimize to status bar",
         "17412483da": "Ready to Install",
         "47126bcf57": "Download Manually",
@@ -6190,7 +6187,6 @@
         "f58b5c57a6": "New:",
         "ec8fe71cfc": "Update",
         "44324ef542": "Release notes",
-        "05ad78a6d1": "Orca v{{value0}} is ready.",
         "318d3b4bc7": "Dismiss update",
         "9abc59f814": "Update Available",
         "aad383aecc": "Release notes",
@@ -7712,9 +7708,7 @@
           "UpdateStatusSegment": {
             "2201df6987": "Update failed — click to see details",
             "8533c12c3c": "Update failed",
-            "248ee5d8ef": "Orca v{{value0}} downloading… {{value1}}%",
-            "57a29c3b0e": "Update ready",
-            "9d13213a56": "Orca v{{value0}} ready to install"
+            "57a29c3b0e": "Update ready"
           },
           "WorkspaceSpaceCompactPanel": {
             "a471aa9c24": "Updated",
@@ -29347,7 +29341,10 @@
       "deadline": "Restart by {{deadline}}. Orca saves your sessions before restarting.",
       "download": "Open downloads"
     },
-    "remoteUpdateBusy": "This server is already updating. Check again once it finishes."
+    "remoteUpdateBusy": "This server is already updating. Check again once it finishes.",
+    "appVersionReady": "{{appName}} v{{version}} is ready.",
+    "appVersionDownloading": "{{appName}} v{{version}} is downloading.",
+    "appVersionDownloaded": "{{appName}} v{{version}} is downloaded. Restart when you're ready."
   },
   "jira": {
     "connect": {
@@ -35898,7 +35895,6 @@
       "resumeAll": "Resume all",
       "retry": "Retry",
       "open": "Open",
-      "orca": "Orca",
       "servers": "Servers",
       "skills": "Skills",
       "wslHosts": "WSL hosts",
@@ -35924,7 +35920,9 @@
       "needAttention_one": "{{count}} needs attention",
       "needAttention_other": "{{count}} need attention",
       "busy": "Busy",
-      "busyOn": "Busy: {{names}}"
+      "busyOn": "Busy: {{names}}",
+      "appVersionDownloading": "{{appName}} v{{version}} downloading… {{percent}}%",
+      "appVersionReadyToInstall": "{{appName}} v{{version}} ready to install"
     },
     "plugins": {
       "unavailableOnPage": "Not available on this page"
@@ -36155,14 +36153,14 @@
     "title": "Pull Request"
   },
   "sidebarPill": {
-    "avail": "Orca update",
     "details": "Details",
     "dl": "Downloading {{p}}%",
-    "orcaFail": "Orca failed",
     "prep": "Preparing…",
-    "ready": "Orca ready",
-    "readyTitle": "Orca v{{v}} ready",
-    "restart": "Restart"
+    "restart": "Restart",
+    "appFail": "{{appName}} failed",
+    "appReady": "{{appName}} ready",
+    "appReadyTitle": "{{appName}} v{{v}} ready",
+    "appUpdate": "{{appName}} update"
   },
   "agentOptions": {
     "modelDescription": {

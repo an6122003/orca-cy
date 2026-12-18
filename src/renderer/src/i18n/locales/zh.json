@@ -2412,9 +2412,7 @@
     "selectAll": "全选",
     "quitAndStopAllSessions": "完全退出...",
     "quitAndStopAllSessionsTooltip": "同时停止所有终端会话，包括正在运行的智能体。普通退出会保留这些会话，以便 Orca 下次启动时重新连接",
-    "about": "关于 Orca",
     "cut": "剪切",
-    "hide": "隐藏 Orca",
     "hideOthers": "隐藏其他",
     "minimize": "最小化",
     "redo": "重做",
@@ -2427,8 +2425,7 @@
     "mainWindow": "主窗口",
     "moveWorkspaceToNewWindow": "将工作区移至新窗口",
     "moveTabToNewWindow": "将标签页移至新窗口",
-    "moveBackToMainWindow": "移回主窗口",
-    "windowTitleFormat": "{{title}} — Orca"
+    "moveBackToMainWindow": "移回主窗口"
   },
   "tray": {
     "openOrca": "打开 Orca",
@@ -2532,7 +2529,6 @@
       "df1d56bf87": "工作区界面遇到错误",
       "9e0b441a91": "切换右侧边栏",
       "e81217c1b7": "隐藏应用名称",
-      "5096cbbc86": "Orca",
       "8b0b8eb54f": "应用菜单",
       "caea5b51b9": "立即重启",
       "0a9e810705": "重新启动之前不会保存更改，你以前的选项卡在磁盘上是安全的",
@@ -4965,8 +4961,6 @@
       },
       "UpdateCard": {
         "68b235d264": "重启即可更新",
-        "6714206e5a": "Orca v{{value0}} 已下载，准备好后请重新启动",
-        "93794ea932": "Orca v{{value0}} 正在下载",
         "8acbdd3961": "最小化到状态栏",
         "17412483da": "准备安装",
         "47126bcf57": "手动下载",
@@ -4976,7 +4970,6 @@
         "f58b5c57a6": "新的：",
         "ec8fe71cfc": "更新",
         "44324ef542": "发行说明",
-        "05ad78a6d1": "Orca v{{value0}} 已准备就绪",
         "318d3b4bc7": "关闭更新",
         "9abc59f814": "可用更新",
         "aad383aecc": "发行说明",
@@ -6501,9 +6494,7 @@
           "UpdateStatusSegment": {
             "2201df6987": "更新失败 — 点击查看详情",
             "8533c12c3c": "更新失败",
-            "248ee5d8ef": "Orca v{{value0}} 正在下载... {{value1}}%",
-            "57a29c3b0e": "更新准备就绪",
-            "9d13213a56": "Orca v{{value0}} 已准备好安装"
+            "57a29c3b0e": "更新准备就绪"
           },
           "WorkspaceSpaceCompactPanel": {
             "a471aa9c24": "已更新",
@@ -35597,7 +35588,6 @@
       "resumeAll": "全部恢复",
       "retry": "重试",
       "open": "打开",
-      "orca": "Orca",
       "servers": "服务器",
       "skills": "技能",
       "wslUpdatesDeferred_one": "{{count}} 个更新已推迟",
@@ -35843,13 +35833,9 @@
     "later": "稍后"
   },
   "sidebarPill": {
-    "avail": "Orca 更新",
     "details": "详情",
     "dl": "正在下载 {{p}}%",
-    "orcaFail": "Orca 更新失败",
     "prep": "正在准备…",
-    "ready": "Orca 已就绪",
-    "readyTitle": "Orca v{{v}} 已就绪",
     "restart": "重启"
   },
   "window": {

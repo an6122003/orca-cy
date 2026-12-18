@@ -3490,9 +3490,7 @@
     "selectAll": "Tümünü Seç",
     "quitAndStopAllSessions": "Tamamen çık…",
     "quitAndStopAllSessionsTooltip": "Çalışan ajanlar da dahil olmak üzere tüm terminal oturumlarını da durdurur. Çık komutu bunları çalışır durumda tutar; böylece Orca bir sonraki açılışta yeniden bağlanır.",
-    "about": "Orca hakkında",
     "cut": "Kes",
-    "hide": "Orca’yı gizle",
     "hideOthers": "Diğerlerini gizle",
     "minimize": "Simge durumuna küçült",
     "redo": "Yinele",
@@ -3505,8 +3503,7 @@
     "mainWindow": "Ana Pencere",
     "moveWorkspaceToNewWindow": "Çalışma Alanını Yeni Pencereye Taşı",
     "moveTabToNewWindow": "Sekmeyi Yeni Pencereye Taşı",
-    "moveBackToMainWindow": "Ana Pencereye Geri Taşı",
-    "windowTitleFormat": "{{title}} — Orca"
+    "moveBackToMainWindow": "Ana Pencereye Geri Taşı"
   },
   "tray": {
     "openOrca": "Orca'yı Aç",
@@ -3610,7 +3607,6 @@
       "df1d56bf87": "Çalışma alanı kabuğu bir hatayla karşılaştı.",
       "9e0b441a91": "Sağ kenar çubuğunu aç/kapat",
       "e81217c1b7": "Uygulama Adını Gizle",
-      "5096cbbc86": "Orca",
       "8b0b8eb54f": "Uygulama menüsü",
       "caea5b51b9": "Şimdi yeniden başlat",
       "0a9e810705": "Değişiklikler yeniden başlatana kadar kaydedilmeyecek. Önceki sekmeleriniz diskte güvende.",
@@ -6058,8 +6054,6 @@
       },
       "UpdateCard": {
         "68b235d264": "Güncellemek için Yeniden Başlat",
-        "6714206e5a": "Orca v{{value0}} indirildi. Hazır olduğunuzda yeniden başlatın.",
-        "93794ea932": "Orca v{{value0}} indiriliyor.",
         "8acbdd3961": "Durum çubuğuna küçült",
         "17412483da": "Kuruluma Hazır",
         "47126bcf57": "Elle İndir",
@@ -6069,7 +6063,6 @@
         "f58b5c57a6": "Yeni:",
         "ec8fe71cfc": "Güncelle",
         "44324ef542": "Sürüm notları",
-        "05ad78a6d1": "Orca v{{value0}} hazır.",
         "318d3b4bc7": "Güncellemeyi kapat",
         "9abc59f814": "Güncelleme Mevcut",
         "aad383aecc": "Sürüm notları",
@@ -7590,9 +7583,7 @@
           "UpdateStatusSegment": {
             "2201df6987": "Güncelleme başarısız oldu, ayrıntıları görmek için tıklayın",
             "8533c12c3c": "Güncelleme başarısız oldu",
-            "248ee5d8ef": "Orca v{{value0}} indiriliyor… %{{value1}}",
-            "57a29c3b0e": "Güncelleme hazır",
-            "9d13213a56": "Orca v{{value0}} kuruluma hazır"
+            "57a29c3b0e": "Güncelleme hazır"
           },
           "WorkspaceSpaceCompactPanel": {
             "a471aa9c24": "Güncellendi",
@@ -35612,7 +35603,6 @@
       "resumeAll": "Tümünü sürdür",
       "retry": "Yeniden dene",
       "open": "Aç",
-      "orca": "Orca",
       "servers": "Sunucular",
       "skills": "Beceriler",
       "resumingProgress": "Sürdürülüyor {{done}}/{{total}}",
@@ -35843,13 +35833,9 @@
     "later": "Daha sonra"
   },
   "sidebarPill": {
-    "avail": "Orca güncellemesi",
     "details": "Ayrıntılar",
     "dl": "İndiriliyor %{{p}}",
-    "orcaFail": "Orca güncellenemedi",
     "prep": "Hazırlanıyor…",
-    "ready": "Orca hazır",
-    "readyTitle": "Orca v{{v}} hazır",
     "restart": "Yeniden başlat"
   },
   "window": {

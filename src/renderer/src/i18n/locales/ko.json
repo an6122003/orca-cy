@@ -2407,9 +2407,7 @@
     "selectAll": "모두 선택",
     "quitAndStopAllSessions": "완전히 종료...",
     "quitAndStopAllSessionsTooltip": "실행 중인 에이전트를 포함한 모든 터미널 세션도 중지합니다. 일반 종료는 세션을 계속 실행해 두어 다음 실행 시 Orca가 다시 연결합니다.",
-    "about": "Orca 정보",
     "cut": "잘라내기",
-    "hide": "Orca 숨기기",
     "hideOthers": "기타 숨기기",
     "minimize": "최소화",
     "redo": "다시 실행",
@@ -2422,8 +2420,7 @@
     "mainWindow": "기본 창",
     "moveWorkspaceToNewWindow": "워크스페이스를 새 창으로 이동",
     "moveTabToNewWindow": "탭을 새 창으로 이동",
-    "moveBackToMainWindow": "기본 창으로 되돌리기",
-    "windowTitleFormat": "{{title}} — Orca"
+    "moveBackToMainWindow": "기본 창으로 되돌리기"
   },
   "tray": {
     "openOrca": "Orca 열기",
@@ -2527,7 +2524,6 @@
       "df1d56bf87": "워크스페이스 셸에 오류가 발생했습니다.",
       "9e0b441a91": "오른쪽 사이드바 표시/숨기기",
       "e81217c1b7": "앱 이름 숨기기",
-      "5096cbbc86": "Orca",
       "8b0b8eb54f": "애플리케이션 메뉴",
       "caea5b51b9": "지금 다시 시작",
       "0a9e810705": "다시 시작할 때까지 변경사항이 저장되지 않습니다. 이전 탭은 디스크에 안전합니다.",
@@ -4959,8 +4955,6 @@
       },
       "UpdateCard": {
         "68b235d264": "업데이트하려면 다시 시작하세요.",
-        "6714206e5a": "Orca v{{value0}}이(가) 다운로드되었습니다. 준비가 되면 다시 시작하세요.",
-        "93794ea932": "Orca v{{value0}}을(를) 다운로드 중입니다.",
         "8acbdd3961": "상태 표시줄로 최소화",
         "17412483da": "설치 준비 완료",
         "47126bcf57": "수동으로 다운로드",
@@ -4970,7 +4964,6 @@
         "f58b5c57a6": "새 소식:",
         "ec8fe71cfc": "업데이트",
         "44324ef542": "릴리스 노트",
-        "05ad78a6d1": "Orca v{{value0}}이(가) 준비되었습니다.",
         "318d3b4bc7": "업데이트 닫기",
         "9abc59f814": "업데이트 가능",
         "aad383aecc": "릴리스 노트",
@@ -6494,9 +6487,7 @@
           "UpdateStatusSegment": {
             "2201df6987": "업데이트 실패 - 세부 정보를 보려면 클릭하세요.",
             "8533c12c3c": "업데이트 실패",
-            "248ee5d8ef": "Orca v{{value0}} 다운로드 중… {{value1}}%",
-            "57a29c3b0e": "업데이트 준비됨",
-            "9d13213a56": "Orca v{{value0}} 설치 준비 완료"
+            "57a29c3b0e": "업데이트 준비됨"
           },
           "WorkspaceSpaceCompactPanel": {
             "a471aa9c24": "업데이트됨",
@@ -35600,7 +35591,6 @@
       "resumeAll": "모두 재개",
       "retry": "다시 시도",
       "open": "열기",
-      "orca": "Orca",
       "servers": "서버",
       "skills": "스킬",
       "wslUpdatesDeferred_one": "업데이트 {{count}}개 보류됨",
@@ -35824,13 +35814,9 @@
     }
   },
   "sidebarPill": {
-    "avail": "Orca 업데이트",
     "details": "세부 정보",
     "dl": "다운로드 중 {{p}}%",
-    "orcaFail": "Orca 업데이트 실패",
     "prep": "준비 중…",
-    "ready": "Orca 준비 완료",
-    "readyTitle": "Orca v{{v}} 준비 완료",
     "restart": "다시 시작"
   },
   "window": {

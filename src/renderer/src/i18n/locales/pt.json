@@ -1240,9 +1240,7 @@
     "quitApp": "Sair do {{appName}}",
     "quitAndStopAllSessions": "Sair Completamente...",
     "quitAndStopAllSessionsTooltip": "Também encerra todas as sessões de terminal, incluindo agentes em execução. Sair normalmente as mantém em execução para que o Orca se reconecte na próxima abertura.",
-    "about": "Sobre o Orca",
     "cut": "Recortar",
-    "hide": "Ocultar Orca",
     "hideOthers": "Ocultar Outros",
     "minimize": "Minimizar",
     "redo": "Refazer",
@@ -1255,8 +1253,7 @@
     "mainWindow": "Janela Principal",
     "moveWorkspaceToNewWindow": "Mover Espaço de Trabalho para Nova Janela",
     "moveTabToNewWindow": "Mover Aba para Nova Janela",
-    "moveBackToMainWindow": "Mover de Volta para a Janela Principal",
-    "windowTitleFormat": "{{title}} — Orca"
+    "moveBackToMainWindow": "Mover de Volta para a Janela Principal"
   },
   "sessionHistory": {
     "status": {
@@ -4542,7 +4539,6 @@
       "df1d56bf87": "A visualização do espaço de trabalho encontrou um erro.",
       "9e0b441a91": "Alternar barra lateral direita",
       "e81217c1b7": "Ocultar Nome do Aplicativo",
-      "5096cbbc86": "Orca",
       "8b0b8eb54f": "Menu do aplicativo",
       "caea5b51b9": "Reiniciar agora",
       "0a9e810705": "As alterações não serão salvas até reiniciar. Suas abas anteriores estão salvas no disco.",
@@ -6436,9 +6432,7 @@
           "UpdateStatusSegment": {
             "2201df6987": "Falha na atualização — clique para ver os detalhes",
             "8533c12c3c": "Falha na atualização",
-            "248ee5d8ef": "Orca v{{value0}} baixando… {{value1}}%",
-            "57a29c3b0e": "Atualização pronta",
-            "9d13213a56": "Orca v{{value0}} pronto para instalar"
+            "57a29c3b0e": "Atualização pronta"
           },
           "WorkspaceSpaceCompactPanel": {
             "a471aa9c24": "Atualizado",
@@ -22477,8 +22471,6 @@
       },
       "UpdateCard": {
         "68b235d264": "Reiniciar para Atualizar",
-        "6714206e5a": "O Orca v{{value0}} foi baixado. Reinicie quando estiver pronto.",
-        "93794ea932": "O Orca v{{value0}} está sendo baixado.",
         "8acbdd3961": "Minimizar para a barra de status",
         "17412483da": "Pronto para Instalar",
         "47126bcf57": "Baixar Manualmente",
@@ -22488,7 +22480,6 @@
         "f58b5c57a6": "Novo:",
         "ec8fe71cfc": "Atualizar",
         "44324ef542": "Notas da versão",
-        "05ad78a6d1": "O Orca v{{value0}} está pronto.",
         "318d3b4bc7": "Descartar atualização",
         "9abc59f814": "Atualização Disponível",
         "aad383aecc": "Notas da versão",
@@ -36268,7 +36259,6 @@
       "resumeAll": "Retomar todos",
       "retry": "Tentar novamente",
       "open": "Abrir",
-      "orca": "Orca",
       "servers": "Servidores",
       "skills": "Skills",
       "resumingProgress": "Retomando {{done}}/{{total}}",
@@ -36513,13 +36503,9 @@
     "later": "Depois"
   },
   "sidebarPill": {
-    "avail": "Atualização do Orca",
     "details": "Detalhes",
     "dl": "Baixando {{p}}%",
-    "orcaFail": "Falha ao atualizar o Orca",
     "prep": "Preparando…",
-    "ready": "Orca pronto",
-    "readyTitle": "Orca v{{v}} pronto",
     "restart": "Reiniciar"
   },
   "window": {
