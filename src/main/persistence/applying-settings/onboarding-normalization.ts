@@ -109,7 +109,7 @@ export function persistedNotificationSettingsRepaired(
   const raw = value as Record<string, unknown>
   return Object.entries(normalized).some(
     ([key, normalizedValue]) =>
-      // Why: a missing off-by-default flag reads as off; writing it alone is not worth an upgrade-time profile save.
+      // Why: a missing flag reads as its default; writing it alone is not worth an upgrade-time profile save.
       !((key === 'dockUnreadBadge' || key === 'privateActionPill') && raw[key] === undefined) &&
       !sameNotificationSettingValue(raw[key], normalizedValue)
   )

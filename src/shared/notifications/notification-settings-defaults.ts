@@ -13,6 +13,7 @@ export function getDefaultNotificationSettings(): NotificationSettings {
     mutedNotificationSourceIds: [],
     notifyHiddenWorkspaces: false,
     dockUnreadBadge: false,
-    privateActionPill: false
+    // On unless turned off: prompt details stay out of sight, and out of screen shares, by default.
+    privateActionPill: true
   }
 }
