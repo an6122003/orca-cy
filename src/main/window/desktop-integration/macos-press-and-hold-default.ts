@@ -3,6 +3,7 @@ import { dirname, join } from 'node:path'
 import { runProcessSync } from '@orca/process-host'
 import type { ProcessResult } from '@orca/process-host/process-spec'
 import { writeFileAtomically } from '../../filesystem/atomic-file-publication'
+import { ORCA_CY_MAC_APP_ID } from '../../../shared/fork/orca-cy-identity'
 
 // Opt out of the accent picker once so terminal keys repeat (#14746); later user choices win.
 // The separate defaults process may affect only the next launch. Reverting this also requires deleting the key.
@@ -18,7 +19,8 @@ const DEFAULTS_TIMEOUT_MS = 5_000
 // defaults uses exit 1 for an absent key; other failures leave its presence unknown.
 const DEFAULTS_MISSING_STATUS = 1
 
-const ORCA_BUNDLE_ID = 'com.stablyai.orca'
+// Orca Cy's own id, plus Orca's, which dev launches (com.stablyai.orca.dev…) still use.
+const ORCA_BUNDLE_IDS = [ORCA_CY_MAC_APP_ID, 'com.stablyai.orca']
 
 export type PressAndHoldDecision =
   | 'not-macos'
@@ -51,7 +53,7 @@ export type PressAndHoldHost = {
 
 // Unpackaged Electron apps share com.github.Electron; do not change that domain.
 export function isOrcaPreferencesDomain(domain: string): boolean {
-  return domain === ORCA_BUNDLE_ID || domain.startsWith(`${ORCA_BUNDLE_ID}.`)
+  return ORCA_BUNDLE_IDS.some((id) => domain === id || domain.startsWith(`${id}.`))
 }
 
 export function readBundleIdentifierFromExecutablePath(execPath: string): string | null {
@@ -132,8 +134,10 @@ export function ensureMacPressAndHoldDefault(host: PressAndHoldHost): PressAndHo
     return 'not-macos'
   }
 
+  const domain = host.resolveBundleIdentifier()
   const previous = host.readRecord()
-  if (previous && TERMINAL_DECISIONS.has(previous.decision)) {
+  // The data folder is shared with Orca, whose record names its own domain, not this app's.
+  if (previous && TERMINAL_DECISIONS.has(previous.decision) && previous.domain === domain) {
     return 'already-decided'
   }
 
@@ -150,7 +154,6 @@ export function ensureMacPressAndHoldDefault(host: PressAndHoldHost): PressAndHo
     return decision
   }
 
-  const domain = host.resolveBundleIdentifier()
   if (!domain || !isOrcaPreferencesDomain(domain)) {
     return record('foreign-bundle', domain)
   }

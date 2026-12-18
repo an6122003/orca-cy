@@ -3,7 +3,9 @@ public enum TrustedOrcaApplication {
     public static func isTrusted(bundleId: String) -> Bool {
         // Why: `pnpm dev` launches as `com.stablyai.orca.dev` and per-worktree wrapper apps use
         // `com.stablyai.orca.dev.<name>`; the sidecar peer check must authorize both (#26498).
-        bundleId == "com.stablyai.orca" ||
+        // Orca Cy, the fork, ships as `com.annguyen.orcacy` (src/shared/fork/orca-cy-identity.json).
+        bundleId == "com.annguyen.orcacy" ||
+            bundleId == "com.stablyai.orca" ||
             bundleId == "com.stablyai.orca.dev" ||
             bundleId.hasPrefix("com.stablyai.orca.dev.") ||
             bundleId == "com.github.Electron"
