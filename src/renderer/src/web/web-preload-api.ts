@@ -196,6 +196,7 @@ function createWebPreloadApi(): Omit<Partial<PreloadApi>, 'settings' | 'plugins'
       listBotSessions: () => Promise.resolve({}),
       listBotFolders: () => Promise.resolve({}),
       archiveInClaudeDesktop: () => Promise.resolve(0),
+      findClaudeTranscript: () => Promise.resolve(null),
       listClaudeCloudSessions: () =>
         Promise.reject(new Error('Cloud sessions are listed on the desktop app')),
       prepareRemoteClaudeSession: () =>

@@ -5,3 +5,9 @@ import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 export const SessionsViewOpenCloudParams = lazyZodSchema(() =>
   z.object({ profileId: z.string().min(1).max(200), title: z.string().min(1).max(2000) }).strict()
 )
+
+/** A row to open from a phone by adding its folder first; the computer reads the folder itself,
+ *  so the phone names only the row. */
+export const SessionsViewPrepareResumeParams = lazyZodSchema(() =>
+  z.object({ rowId: z.string().min(1).max(8192) }).strict()
+)

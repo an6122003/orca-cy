@@ -6,6 +6,7 @@ import { rpcResultVariant } from '../transport/rpc/rpc-operation-result-reader'
 
 const stateSchema = z.enum(['working', 'needs-you', 'unread']).nullable()
 const chatSchema = z.object({ sessionId: z.string(), workspaceId: z.string() })
+const resumeSchema = z.object({ providerSessionId: z.string(), workspaceId: z.string() })
 
 const rowSchema = z.object({
   id: z.string(),
@@ -18,7 +19,9 @@ const rowSchema = z.object({
   nested: z.boolean(),
   fork: z.boolean().optional().catch(false),
   chat: chatSchema.nullable(),
-  resume: z.object({ providerSessionId: z.string(), workspaceId: z.string() }).nullable(),
+  resume: resumeSchema.nullable(),
+  // The computer can add the session's folder to Orca, then resume it; older ones never say so.
+  prepareResume: z.boolean().optional().catch(false),
   // Older computers send neither: their list shows one profile's sessions and offers no switch.
   profileIds: z.array(z.string()).optional()
 })
@@ -78,6 +81,7 @@ export type MobileSessionsViewGroup = z.infer<typeof groupSchema>
 export type MobileSessionsViewCloudSession = z.infer<typeof cloudSessionSchema>
 export type MobileSessionsViewCloudProfile = z.infer<typeof cloudProfileSchema>
 export type MobileSessionsViewChat = z.infer<typeof chatSchema>
+export type MobileSessionsViewResume = z.infer<typeof resumeSchema>
 export type MobileSessionsViewProfile = z.infer<typeof profileSchema>
 export type MobileSessionsViewGroupBot = z.infer<typeof groupBotSchema>
 export type MobileSessionsViewState = z.infer<typeof stateSchema>
@@ -130,5 +134,15 @@ export const sessionsViewRedownloadCloudWrite = bindDeferredRpcOperation(
     acceptance: 'require-result-or-throw-message',
     barrier: 'after-caller-barrier',
     read: rpcResultVariant('open-cloud', z.object({ chat: chatSchema }))
+  })
+)
+
+export const sessionsViewPrepareResumeWrite = bindDeferredRpcOperation(
+  defineRpcOperation({
+    name: 'sessionsView.mobile-prepare-resume',
+    method: 'sessionsView.prepareResume',
+    acceptance: 'require-result-or-throw-message',
+    barrier: 'after-caller-barrier',
+    read: rpcResultVariant('prepare-resume', z.object({ resume: resumeSchema }))
   })
 )

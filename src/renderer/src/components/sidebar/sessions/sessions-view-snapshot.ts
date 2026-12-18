@@ -12,6 +12,7 @@ import type { SidebarSessionInfo } from './sidebar-session-info'
 import type { SidebarSessionsGroup } from './sidebar-sessions-groups'
 import { isClaudeDesktopOnlySession } from './claude-desktop-only-sessions'
 import type { SessionsViewGroupLook } from './sessions-view-group-look'
+import { canPrepareSessionResume } from './sessions-view-prepare-resume-rules'
 
 /** A phone reads this many rows a group at most. */
 const MAX_ROWS = 60
@@ -51,7 +52,7 @@ function viewRow(
   const chat = structured
     ? { sessionId: structured.sessionId, workspaceId: structured.workspaceId }
     : null
-  // A Claude Desktop session with no transcript here opens only in Desktop, as its sidebar row does.
+  // A Claude Desktop row has no scanned transcript to check; the phone asks for it by id instead.
   const eligibility =
     chat || isClaudeDesktopOnlySession(session) ? null : sources.resumeInChat(session)
   return {
@@ -73,6 +74,7 @@ function viewRow(
       eligibility?.available === true
         ? { providerSessionId: session.sessionId, workspaceId: eligibility.workspaceId }
         : null,
+    prepareResume: !chat && canPrepareSessionResume(session, eligibility),
     profileIds: info.profileIds
   }
 }

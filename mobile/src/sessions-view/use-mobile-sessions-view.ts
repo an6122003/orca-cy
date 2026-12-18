@@ -23,6 +23,7 @@ import {
   type MobileSessionsViewGroup,
   type MobileSessionsViewRow
 } from './sessions-view-operations'
+import { sessionsViewRowResume } from './sessions-view-row-resume'
 
 const READ_OPTIONS = { failWhenDisconnected: true, timeoutMs: 60_000 }
 // The computer downloads the whole session from claude.ai before it answers.
@@ -211,15 +212,18 @@ export function useMobileSessionsView(
           await openChat(row.chat, row.agent)
           return
         }
-        const resume = row.resume
-        if (!client || !resume || !isTuiAgent(row.agent)) {
-          throw new Error(
+        const opensOnComputer = () =>
+          new Error(
             t(
               'sessionsView.opensOnComputer',
               'This session opens only on the computer, in the app that started it.'
             )
           )
+        if (!client || !isTuiAgent(row.agent)) {
+          throw opensOnComputer()
         }
+        // No resume yet: the computer may add the session's folder to Orca first.
+        const resume = await sessionsViewRowResume(client, row, opensOnComputer)
         const created = await resumeMobileStructuredAgentSession(
           client,
           resume.workspaceId,

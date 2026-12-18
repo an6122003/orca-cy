@@ -954,7 +954,10 @@ import {
   WorktreeTabSelector
 } from './session-tabs/session-tabs-schemas-params'
 import { SessionReadTerminalScrollbackParams } from './session-tabs/session-terminal-scrollback-params'
-import { SessionsViewOpenCloudParams } from './sessions-view/sessions-view-params'
+import {
+  SessionsViewOpenCloudParams,
+  SessionsViewPrepareResumeParams
+} from './sessions-view/sessions-view-params'
 import {
   SkillsCancelInstallParams,
   SkillsDiscoverParams,
@@ -2443,6 +2446,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'session.tabs.updatePaneLayout': UpdatePaneLayout,
   'sessionsView.cloud': null,
   'sessionsView.openCloud': SessionsViewOpenCloudParams,
+  'sessionsView.prepareResume': SessionsViewPrepareResumeParams,
   'sessionsView.redownloadCloud': SessionsViewOpenCloudParams,
   'sessionsView.snapshot': null,
   'settings.get': null,

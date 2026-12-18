@@ -2,6 +2,7 @@
 // cloud sessions are listed and opened the way their sidebar rows do it.
 
 import { translate } from '@/i18n/i18n'
+import { useAppStore } from '@/store/index'
 import type { ClaudeCloudSessionList } from '../../../../../shared/claude-desktop/claude-desktop-session-types'
 import type { ClaudeRemoteSessionDetails } from '../../../../../shared/claude-remote/claude-remote-session-types'
 import type {
@@ -26,6 +27,7 @@ import { currentRemoteClaudeChats, remoteClaudeChatForRow } from './remote-claud
 import { openRemoteClaudeSession } from './open-remote-claude-session'
 import { dropRemoteClaudeRowChat } from './use-redownload-remote-claude-session'
 import { nestCloudSessions } from './sidebar-cloud-nesting'
+import { prepareSessionResume, type PrepareResumeDeps } from './sessions-view-prepare-resume'
 
 type Published = {
   /** The list's groups and how to read each row; null until the list first shows. */
@@ -42,10 +44,56 @@ let published: Published = {
   activeWorktreeId: null
 }
 let installed = false
+const publishWaiters = new Set<() => void>()
 
 /** What the Sessions list shows now; it calls this whenever that changes. */
 export function publishSessionsView(next: Published): void {
   published = next
+  // Each waiter removes itself as it wakes, which a Set's iteration allows.
+  for (const wake of publishWaiters) {
+    wake()
+  }
+}
+
+/** True on the list's next publish; false once `ms` pass without one. */
+function nextPublish(ms: number): Promise<boolean> {
+  return new Promise((resolve) => {
+    const wake = (): void => {
+      clearTimeout(timer)
+      publishWaiters.delete(wake)
+      resolve(true)
+    }
+    const timer = setTimeout(() => {
+      publishWaiters.delete(wake)
+      resolve(false)
+    }, ms)
+    publishWaiters.add(wake)
+  })
+}
+
+const PREPARE_DEPS: PrepareResumeDeps = {
+  list: () => published.list,
+  nextPublish,
+  now: () => Date.now(),
+  pathsExist: (paths) =>
+    window.api.shell.pathsExist?.(paths) ?? Promise.resolve(paths.map(() => false)),
+  findClaudeTranscript: (sessionId) => window.api.sessionLinks.findClaudeTranscript({ sessionId }),
+  repos: () => useAppStore.getState().repos,
+  addProject: (folder, kind) =>
+    useAppStore.getState().addRepoPath(folder, kind, { runtimeEnvironmentId: null }),
+  loadWorkspaces: (repoId) => useAppStore.getState().fetchWorktrees(repoId)
+}
+// Two phones asking for one row share one answer, so its folder is added once.
+const preparing = new Map<string, Promise<SessionsViewReply>>()
+
+function prepareResume(rowId: string): Promise<SessionsViewReply> {
+  const running = preparing.get(rowId)
+  if (running) {
+    return running
+  }
+  const work = prepareSessionResume(rowId, PREPARE_DEPS).finally(() => preparing.delete(rowId))
+  preparing.set(rowId, work)
+  return work
 }
 
 function cloudRowStateName(
@@ -207,6 +255,9 @@ function answer(request: SessionsViewRequest): Promise<SessionsViewReply> {
   }
   if (request.kind === 'redownload-cloud') {
     return redownloadCloud(request.profileId, request.title)
+  }
+  if (request.kind === 'prepare-resume') {
+    return prepareResume(request.rowId)
   }
   return openCloud(request.profileId, request.title)
 }

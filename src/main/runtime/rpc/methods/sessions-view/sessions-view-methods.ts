@@ -1,7 +1,10 @@
 // The phone's Sessions view: the desktop window answers, from the same sidebar it shows here.
 
 import { defineMethod } from '../../core'
-import { SessionsViewOpenCloudParams } from '../../../../../shared/rpc-contract/sessions-view/sessions-view-params'
+import {
+  SessionsViewOpenCloudParams,
+  SessionsViewPrepareResumeParams
+} from '../../../../../shared/rpc-contract/sessions-view/sessions-view-params'
 import { getRuntimeDesktopSurface } from '../../../construction/runtime-desktop-surface'
 import type { OrcaRuntimeService } from '../../../orca-runtime'
 import {
@@ -15,6 +18,8 @@ const NO_WINDOW = 'Open Orca on the computer to see its sessions.'
 const READ_TIMEOUT_MS = 60_000
 // Opening downloads the whole session from claude.ai first.
 const OPEN_TIMEOUT_MS = 5 * 60_000
+// Adding a folder as a project and loading its workspace.
+const PREPARE_TIMEOUT_MS = 2 * 60_000
 
 async function askDesktop(
   runtime: OrcaRuntimeService,
@@ -81,5 +86,14 @@ export const SESSIONS_VIEW_METHODS = [
         { kind: 'redownload-cloud', profileId: params.profileId, title: params.title },
         OPEN_TIMEOUT_MS
       )
+  }),
+  // The phone names the row only; the computer reads its folder from its own session record.
+  defineMethod({
+    name: 'sessionsView.prepareResume',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: SessionsViewPrepareResumeParams,
+    handler: async (params, { runtime }) =>
+      askDesktop(runtime, { kind: 'prepare-resume', rowId: params.rowId }, PREPARE_TIMEOUT_MS)
   })
 ] as const

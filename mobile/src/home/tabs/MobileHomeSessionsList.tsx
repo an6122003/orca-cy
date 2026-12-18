@@ -2,17 +2,21 @@ import { useCallback, useEffect, useRef, useState, type ReactElement } from 'rea
 import {
   Alert,
   Animated as ScrollAnimated,
+  Pressable,
   RefreshControl,
   Text,
   View,
   type StyleProp,
   type ViewStyle
 } from 'react-native'
+import { ChevronDown } from 'lucide-react-native'
 import type { HostProfile } from '../../host-catalog/host-profile'
 import { useHostDisplay } from '../../host-descriptors/use-host-display'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { MobileSessionsViewBody } from '../../sessions-view/MobileSessionsViewBody'
 import { useMobileSessionsView } from '../../sessions-view/use-mobile-sessions-view'
+import { setComputerFolded, useComputerFolded } from '../../sessions-view/computer-fold-store'
+import { triggerSelection } from '../../platform/haptics/haptics'
 import { spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
@@ -34,7 +38,28 @@ function useShowError(): (message: string) => void {
   )
 }
 
-/** One computer's sessions; it reads them while the tab shows them. */
+/** A computer's name over its sessions, folding them away when tapped, as a group's name does. */
+function HostSessionsHeader(props: { title: string; folded: boolean; onToggle: () => void }) {
+  const styles = useThemedStyles(stylesSheet)
+  const colors = useMobileColors()
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ expanded: !props.folded }}
+      onPress={props.onToggle}
+      style={({ pressed }) => [styles.hostHeader, pressed && styles.hostHeaderPressed]}
+    >
+      <Text style={styles.hostTitle} numberOfLines={1}>
+        {props.title}
+      </Text>
+      <View style={props.folded ? styles.chevronFolded : undefined}>
+        <ChevronDown size={16} color={colors.textMuted} />
+      </View>
+    </Pressable>
+  )
+}
+
+/** One computer's sessions; it reads them while the tab shows them and they aren't folded away. */
 function HostSessions(props: {
   host: HostProfile
   nameDesktop: boolean
@@ -44,24 +69,33 @@ function HostSessions(props: {
 }) {
   const styles = useThemedStyles(stylesSheet)
   const showError = useShowError()
-  const view = useMobileSessionsView(props.host.id, showError, props.active, true)
+  // Only a named computer folds: with one computer its sessions always show.
+  const folded = useComputerFolded('sessions', props.host.id) && props.nameDesktop
+  const view = useMobileSessionsView(props.host.id, showError, props.active && !folded, true)
   const title = useHostDisplay(props.host).title
   const { refresh } = view
   const seen = useRef(props.refreshes)
   useEffect(() => {
     if (props.refreshes !== seen.current) {
       seen.current = props.refreshes
-      void refresh()
+      if (!folded) {
+        void refresh()
+      }
     }
-  }, [props.refreshes, refresh])
+  }, [folded, props.refreshes, refresh])
   return (
     <View style={styles.host}>
       {props.nameDesktop ? (
-        <Text style={styles.hostTitle} numberOfLines={1}>
-          {title}
-        </Text>
+        <HostSessionsHeader
+          title={title}
+          folded={folded}
+          onToggle={() => {
+            triggerSelection()
+            setComputerFolded('sessions', props.host.id, !folded)
+          }}
+        />
       ) : null}
-      <MobileSessionsViewBody view={view} search={props.search} />
+      {folded ? null : <MobileSessionsViewBody view={view} search={props.search} />}
     </View>
   )
 }
@@ -123,10 +157,20 @@ export function MobileHomeSessionsList(props: {
 const stylesSheet = themedStyleSheet((colors) => ({
   content: { paddingTop: spacing.xs },
   host: { paddingHorizontal: spacing.sm, paddingBottom: spacing.lg },
-  hostTitle: {
-    ...type.sectionHeaderProminent,
-    color: colors.textPrimary,
+  hostHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 44,
     paddingTop: spacing.md,
     paddingHorizontal: spacing.sm
-  }
+  },
+  hostHeaderPressed: { opacity: 0.6 },
+  hostTitle: {
+    ...type.sectionHeaderProminent,
+    flexShrink: 1,
+    minWidth: 0,
+    color: colors.textPrimary
+  },
+  chevronFolded: { transform: [{ rotate: '-90deg' }] }
 }))

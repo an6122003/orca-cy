@@ -43,6 +43,7 @@ export const SESSION_LINKS_IPC_CHANNELS = [
   'sessionLinks:listBotSessions',
   'sessionLinks:listBotFolders',
   'sessionLinks:archiveInClaudeDesktop',
+  'sessionLinks:findClaudeTranscript',
   'sessionLinks:listClaudeCloudSessions',
   'sessionLinks:prepareRemoteClaudeSession',
   'sessionLinks:remoteClaudeSessionDetails',

@@ -37,7 +37,7 @@ const SOURCES: SessionsViewSources = {
   noFolder: 'No folder'
 }
 
-it('offers a phone no resume for a Desktop session whose transcript is gone', () => {
+it('offers a phone no ready resume for a Desktop session whose transcript is not scanned', () => {
   const [group] = sessionsViewGroups(
     [
       {
@@ -53,5 +53,31 @@ it('offers a phone no resume for a Desktop session whose transcript is gone', ()
   expect(group.rows.map((row) => [row.id, row.resume])).toEqual([
     ['kept', { providerSessionId: 'kept', workspaceId: 'ws-app' }],
     ['claude-desktop-only:Claude|gone', null]
+  ])
+})
+
+it('lets a phone ask for rows blocked only by their folder being no project', () => {
+  const [group] = sessionsViewGroups(
+    [
+      {
+        key: 'app',
+        label: 'app',
+        sessions: [session('ready'), session('no-project'), session('claude-desktop-only:old')],
+        children: new Map(),
+        count: 3
+      }
+    ],
+    {
+      ...SOURCES,
+      resumeInChat: (entry) =>
+        entry.id === 'ready'
+          ? { available: true, workspaceId: 'ws-app' }
+          : { available: false, reason: 'workspace' }
+    }
+  )
+  expect(group.rows.map((row) => [row.id, row.prepareResume])).toEqual([
+    ['ready', false],
+    ['no-project', true],
+    ['claude-desktop-only:old', true]
   ])
 })

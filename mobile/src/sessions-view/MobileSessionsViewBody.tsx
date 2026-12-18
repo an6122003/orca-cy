@@ -231,7 +231,7 @@ export function MobileSessionsViewBody({
                     fork={row.fork ?? false}
                     busy={view.busyId === row.id}
                     disabled={!connected}
-                    dimmed={!row.chat && !row.resume}
+                    dimmed={!row.chat && !row.resume && !row.prepareResume}
                     onPress={() => void view.openRow(row)}
                   />
                 ))}

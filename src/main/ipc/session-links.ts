@@ -13,6 +13,7 @@ import { CLAUDE_REMOTE_PROGRESS_CHANNEL } from '../../shared/claude-remote/claud
 import { readClaudeDesktopIndex } from '../claude-desktop/claude-desktop-session-index'
 import { readClaudeDesktopProfileNames } from '../claude-desktop/claude-desktop-profile-names'
 import { openClaudeSessionInDesktop } from '../claude-desktop/claude-desktop-open-session'
+import { findClaudeTranscript } from '../claude-desktop/claude-transcript-lookup'
 import { openSessionInApp } from '../session-links/open-session-in-app'
 import { botHomeFolder } from '../bots/bot-home'
 import { listBotFolders, listBotSessionIds, setBotSessionAttached } from '../bots/bot-session-links'
@@ -84,6 +85,14 @@ export function registerSessionLinksHandlers(
       throw new Error('A Claude session id is required')
     }
     return archiveClaudeDesktopSession(sessionId)
+  })
+
+  ipc.handle('sessionLinks:findClaudeTranscript', async (_event, rawArgs?: unknown) => {
+    const sessionId = text(record(rawArgs), 'sessionId')
+    if (!sessionId || !CLAUDE_SESSION_ID_PATTERN.test(sessionId)) {
+      throw new Error('A Claude session id is required')
+    }
+    return findClaudeTranscript(sessionId)
   })
 
   ipc.handle('sessionLinks:listClaudeCloudSessions', async (_event, rawArgs?: unknown) => {

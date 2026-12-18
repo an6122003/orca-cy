@@ -470,7 +470,14 @@
       "cloudOpenFailed": "Orca could not open the chat.",
       "cloudPhoneTrust": "Open Cloud sessions in Orca on the computer once to let Claude list them.",
       "cloudPhoneNoProfile": "That Claude profile is not on the computer.",
-      "forkMark": "Fork"
+      "forkMark": "Fork",
+      "phoneListNotShown": "Open the Sessions list in Orca on the computer once, then try again.",
+      "phoneSessionGone": "That session is no longer in the computer’s Sessions list.",
+      "phoneOpensOnComputer": "This session opens only on the computer, in the app that started it.",
+      "phoneTranscriptDeleted": "Claude Code deleted this conversation’s file, so it can’t be opened anymore.",
+      "phoneNoFolder": "This session has no folder Orca can open it in, so it opens only on the computer.",
+      "phoneFolderMissing": "This session’s folder isn’t on the computer anymore: {{folder}}",
+      "phoneStillBlocked": "{{folder}} is in Orca now, but the session still can’t open as a chat. Try again in a moment, or open it on the computer."
     }
   },
   "app": {

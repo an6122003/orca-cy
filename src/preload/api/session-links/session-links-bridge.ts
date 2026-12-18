@@ -20,6 +20,8 @@ export const sessionLinksApi = {
   listBotFolders: () => ipcRenderer.invoke('sessionLinks:listBotFolders'),
   archiveInClaudeDesktop: (args: { sessionId: string }) =>
     ipcRenderer.invoke('sessionLinks:archiveInClaudeDesktop', args),
+  findClaudeTranscript: (args: { sessionId: string }) =>
+    ipcRenderer.invoke('sessionLinks:findClaudeTranscript', args),
   listClaudeCloudSessions: (args: { profileId: string; trust?: boolean; fresh?: boolean }) =>
     ipcRenderer.invoke('sessionLinks:listClaudeCloudSessions', args),
   prepareRemoteClaudeSession: (args) =>

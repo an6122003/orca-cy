@@ -134,3 +134,7 @@ export const DEFAULT_CLAUDE_DESKTOP_PROFILE_ID = 'Claude'
 /** A Claude Code session id, as Desktop's resume link and the bots' session lists take it. */
 export const CLAUDE_SESSION_ID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** A Claude Code session's transcript on this computer and the folder it recorded; null when
+ *  the file is gone. */
+export type ClaudeTranscriptLookup = { path: string; cwd: string | null } | null

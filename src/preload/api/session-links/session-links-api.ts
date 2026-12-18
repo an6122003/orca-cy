@@ -1,7 +1,8 @@
 import type {
   ClaudeCloudSessionList,
   ClaudeDesktopIndex,
-  ClaudeDesktopProfileNames
+  ClaudeDesktopProfileNames,
+  ClaudeTranscriptLookup
 } from '../../../shared/claude-desktop/claude-desktop-session-types'
 import type {
   ClaudeRemoteSessionDetails,
@@ -41,6 +42,9 @@ export type SessionLinksApi = {
   listBotFolders: () => Promise<Record<string, string[]>>
   /** Archives the session in every Claude Desktop profile that lists it; the count changed. */
   archiveInClaudeDesktop: (args: { sessionId: string }) => Promise<number>
+  /** A Claude Code session's transcript on this computer and its recorded folder, found as the
+   *  session scan finds them; null when Claude Code deleted the file. */
+  findClaudeTranscript: (args: { sessionId: string }) => Promise<ClaudeTranscriptLookup>
   /** A Desktop profile's cloud sessions, read from Claude Code's own picker. */
   listClaudeCloudSessions: (args: {
     profileId: string

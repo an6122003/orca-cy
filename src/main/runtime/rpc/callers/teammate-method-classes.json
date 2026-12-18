@@ -1351,6 +1351,7 @@
     "worktree.resolveCallerParent",
     "sessionsView.cloud",
     "sessionsView.openCloud",
+    "sessionsView.prepareResume",
     "sessionsView.redownloadCloud",
     "sessionsView.snapshot",
     "tailscaleMachines.list",

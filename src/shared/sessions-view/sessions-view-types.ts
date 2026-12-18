@@ -14,6 +14,9 @@ export type SessionsViewRowState = 'working' | 'needs-you' | 'unread' | null
 /** An Orca chat a row opens. */
 export type SessionsViewChat = { sessionId: string; workspaceId: string }
 
+/** The conversation a new chat takes over, and the workspace it opens in. */
+export type SessionsViewResume = { providerSessionId: string; workspaceId: string }
+
 export type SessionsViewRow = {
   id: string
   title: string
@@ -30,7 +33,10 @@ export type SessionsViewRow = {
   fork: boolean
   chat: SessionsViewChat | null
   /** No chat yet: the conversation a new chat takes over, and the workspace it opens in. */
-  resume: { providerSessionId: string; workspaceId: string } | null
+  resume: SessionsViewResume | null
+  /** No chat and no resume yet, only because its folder is no Orca project here (or it is a Claude
+   *  Desktop row whose transcript the scan left out): a phone asks `prepare-resume` for one. */
+  prepareResume: boolean
   /** The Claude Desktop profiles that list it, for the phone's profile switch. */
   profileIds: string[]
 }
@@ -94,9 +100,12 @@ export type SessionsViewRequest =
   | { kind: 'open-cloud'; profileId: string; title: string }
   /** Deletes its chat on the computer and downloads the session afresh, as the sidebar's menu does. */
   | { kind: 'redownload-cloud'; profileId: string; title: string }
+  /** Adds a row's recorded folder to Orca when no project holds it, then says how it resumes. */
+  | { kind: 'prepare-resume'; rowId: string }
 
 export type SessionsViewReply =
   | { kind: 'snapshot'; snapshot: SessionsViewSnapshot | null }
   | { kind: 'cloud'; profiles: SessionsViewCloudProfile[] }
   | { kind: 'open-cloud'; chat: SessionsViewChat }
+  | { kind: 'prepare-resume'; resume: SessionsViewResume }
   | { kind: 'error'; message: string }

@@ -33,7 +33,6 @@ import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
 import { useHostDisplay } from '../../host-descriptors/use-host-display'
 import {
-  getDisclosureChoice,
   setDisclosureChoice,
   toggleDisclosure
 } from '../../worktree/agent-lineage/agent-child-disclosure'
@@ -42,6 +41,8 @@ import { MobileHomeAgentsBottomBar } from './MobileHomeAgentsBottomBar'
 import { MobileHomeSessionsList } from './MobileHomeSessionsList'
 import { MobileSegmentedControl } from '../../components/controls/MobileSegmentedControl'
 import { setHomeAgentsMode, useHomeAgentsMode } from '../../sessions-view/home-agents-mode-store'
+import { setComputerFolded, useComputerFolds } from '../../sessions-view/computer-fold-store'
+import { agentComputerToggle, agentListDisclosure } from '../../agents/agent-computer-folds'
 import { MobileHomeTabEmpty } from './MobileHomeTabEmpty'
 import { useHomeTabComputer } from './MobileHomeTabComputer'
 import { MobileHomeTabHeader, useMobileHomeTabTitle } from './MobileHomeTabHeader'
@@ -146,6 +147,8 @@ export function MobileHomeAgentsTab(props: {
   if (paging !== kept) {
     setPaging(paging)
   }
+  // A computer's own section folds as the person last left it, across launches.
+  const computerFolds = useComputerFolds()
   const listWindow = useMemo(
     () =>
       // Keyed on `paging`, which a toggle replaces with equal fields, and on return from Feed.
@@ -157,10 +160,10 @@ export function MobileHomeAgentsTab(props: {
           groupsShown: paging.groupsShown,
           workersShown: paging.workersShown,
           openByDefault: paging.openByDefault ?? NO_GROUPS,
-          disclosure: getDisclosureChoice
+          disclosure: agentListDisclosure(list.sections, view.groupBy, computerFolds)
         })
       ),
-    [list.sections, view.groupBy, searching, paging, props.active]
+    [list.sections, view.groupBy, searching, paging, props.active, computerFolds]
   )
   const sectionActions = useMemo<AgentSectionListActions>(
     () => ({
@@ -169,7 +172,10 @@ export function MobileHomeAgentsTab(props: {
         setPaging((current) => ({ ...current }))
       },
       onToggleSection: (entry) => {
-        if (entry.disclosureKey) {
+        const computer = agentComputerToggle(entry)
+        if (computer) {
+          setComputerFolded('agents', computer.hostId, computer.folded)
+        } else if (entry.disclosureKey) {
           setDisclosureChoice(entry.disclosureKey, !entry.open)
         }
         setPaging((current) => toggleAgentListSection(current, entry))
