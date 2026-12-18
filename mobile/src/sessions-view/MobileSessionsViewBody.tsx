@@ -5,6 +5,7 @@ import { MobileSegmentedControl } from '../components/controls/MobileSegmentedCo
 import { MobileStateView } from '../components/feedback/MobileStateView'
 import { ConfirmModal } from '../components/sheets/ConfirmModal'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
+import { useNow } from '../hooks/use-now'
 import { spacing, type } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import type { useMobileSessionsView } from './use-mobile-sessions-view'
@@ -14,6 +15,7 @@ import {
   MobileSessionRow
 } from './MobileSessionRow'
 import { cloudOfProfile, groupsOfProfile } from './sessions-profile-filter'
+import { sessionAgeLabel } from './session-age'
 import {
   ALL_SESSION_PROFILES,
   setSessionsProfile,
@@ -96,6 +98,8 @@ export function MobileSessionsViewBody({
 }) {
   const styles = useThemedStyles(stylesSheet)
   const t = useMobileTranslation()
+  // One minute tick ages every row's "3h", as the computer's sidebar does.
+  const now = useNow(60_000)
   const connected = view.connState === 'connected'
   // With two or more Claude Desktop profiles, a switch shows All or one, as the sidebar's does.
   const chosen = useSessionsProfile(view.hostId)
@@ -229,6 +233,9 @@ export function MobileSessionsViewBody({
                     agent={row.agent}
                     depth={row.nested ? 1 : 0}
                     fork={row.fork ?? false}
+                    trailing={
+                      row.updatedAt === null ? null : sessionAgeLabel(row.updatedAt, now, t)
+                    }
                     busy={view.busyId === row.id}
                     disabled={!connected}
                     dimmed={!row.chat && !row.resume && !row.prepareResume}

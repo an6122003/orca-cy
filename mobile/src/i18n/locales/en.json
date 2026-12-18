@@ -10016,6 +10016,12 @@
   },
   "sessionsView": {
     "needsYou": "Needs you",
+    "ageNow": "now",
+    "ageMinutes": "{{value}}m",
+    "ageHours": "{{value}}h",
+    "ageDays": "{{value}}d",
+    "ageWeeks": "{{value}}w",
+    "ageYears": "{{value}}y",
     "cloudSection": "Cloud · {{label}}",
     "title": "Sessions",
     "refresh": "Refresh sessions",

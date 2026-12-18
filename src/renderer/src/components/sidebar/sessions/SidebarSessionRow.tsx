@@ -14,6 +14,7 @@ import type { AiVaultSession } from '../../../../../shared/ai-vault/contracts/ai
 import type { ClaudeDesktopPullRequest } from '../../../../../shared/claude-desktop/claude-desktop-session-types'
 import { SidebarSessionPullRequests } from './SidebarSessionPullRequests'
 import { SidebarSessionBotMarks } from './SidebarBotMarks'
+import { SidebarSessionAge } from './SidebarSessionAge'
 import type { SidebarSessionActivity } from './sidebar-active-sessions'
 import { SessionActionMenuItems } from '../../right-sidebar/ai-vault/session-list/AiVaultSessionActionMenuItems'
 import { formatTimeAgo } from '../../right-sidebar/ai-vault/session-list/ai-vault-session-time'
@@ -73,7 +74,8 @@ export function StateDot({
 }
 
 /** A session as Claude Desktop's sidebar draws it: one line with its app's icon, its title, a chevron when it has
- *  sub-sessions, its pull request, and a dot when it needs the person or has news. The whole row
+ *  sub-sessions, its pull request, and a dot when it needs the person or has news, else how long ago
+ *  it last ran. The whole row
  *  opens it; "…" and right-click hold the rest. Sub-sessions sit indented under their parent. */
 export const SidebarSessionRow = React.memo(function SidebarSessionRow({
   session,
@@ -238,8 +240,13 @@ export const SidebarSessionRow = React.memo(function SidebarSessionRow({
             </span>
           ) : null}
           <span className="min-w-2 flex-1" />
-          <span className="pointer-events-none relative flex size-5 shrink-0 items-center justify-center group-hover/session-row:hidden group-focus-within/session-row:hidden">
-            <StateDot needsYou={needsYou} unread={unread} working={working} label={stateLabel} />
+          {/* The dot when it needs the person or has news, else when it last ran; "…" on hover. */}
+          <span className="pointer-events-none relative flex h-5 min-w-5 shrink-0 items-center justify-center group-hover/session-row:hidden group-focus-within/session-row:hidden">
+            {needsYou || unread || working ? (
+              <StateDot needsYou={needsYou} unread={unread} working={working} label={stateLabel} />
+            ) : (
+              <SidebarSessionAge updatedMs={updatedMs} />
+            )}
           </span>
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
