@@ -12,7 +12,6 @@ export type SavedPillPositions = {
 }
 
 export const PILL_SIZE = { width: 180, height: 36 }
-export const PANEL_SIZE = { width: 360, height: 420 }
 const TOP_GAP = 6
 const MAX_SAVED_DISPLAYS = 16
 
@@ -52,7 +51,7 @@ export function resolvePillPosition(
   return defaultPillPosition(primary)
 }
 
-function distanceToRect(point: PillPoint, rect: PillRect): number {
+export function distanceToRect(point: PillPoint, rect: PillRect): number {
   const dx = Math.max(rect.x - point.x, 0, point.x - (rect.x + rect.width))
   const dy = Math.max(rect.y - point.y, 0, point.y - (rect.y + rect.height))
   return Math.hypot(dx, dy)
@@ -75,7 +74,7 @@ export function displayNearest(
 }
 
 /** Keeps the whole rect on the area, so a pill dragged past an edge stays tucked against it. */
-export function clampRect(rect: PillRect, area: PillRect): PillRect {
+function clampRect(rect: PillRect, area: PillRect): PillRect {
   const width = Math.min(rect.width, area.width)
   const height = Math.min(rect.height, area.height)
   return {
@@ -105,15 +104,6 @@ export function settlePillDrop(
     [key, { x: x - display.bounds.x, y: y - display.bounds.y }]
   ])
   return { point: { x, y }, saved: { displayId: display.id, byDisplay } }
-}
-
-/** The open panel hangs from the pill's top centre and stays on the pill's display. */
-export function panelBounds(pill: PillPoint, display: PillDisplay): PillRect {
-  const centerX = pill.x + PILL_SIZE.width / 2
-  return clampRect(
-    { x: centerX - PANEL_SIZE.width / 2, y: pill.y, ...PANEL_SIZE },
-    display.workArea
-  )
 }
 
 function isPoint(value: unknown): value is PillPoint {

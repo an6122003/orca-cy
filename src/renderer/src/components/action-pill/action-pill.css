@@ -1,0 +1,260 @@
+/* The pill window's motion: one spring for the shape, short fades and slides for what is inside it.
+   With reduced motion nothing moves; things only fade. */
+
+.orca-action-pill-shape {
+  /* A spring with about 2% overshoot, sampled for CSS. */
+  --orca-action-pill-spring: linear(
+    0,
+    0.083,
+    0.258,
+    0.454,
+    0.63,
+    0.771,
+    0.873,
+    0.942,
+    0.984,
+    1.007,
+    1.018,
+    1.02,
+    1.018,
+    1.015,
+    1.011,
+    1.007,
+    1.004,
+    1.002,
+    1.001,
+    1
+  );
+  transition-property: left, top, width, height, border-radius, opacity;
+  transition-duration: 340ms, 340ms, 340ms, 340ms, 340ms, 180ms;
+  transition-timing-function:
+    var(--orca-action-pill-spring), var(--orca-action-pill-spring), var(--orca-action-pill-spring),
+    var(--orca-action-pill-spring), var(--orca-action-pill-spring), ease-out;
+}
+
+/* The window just moved, or the pill is about to come in: draw where it is now. */
+.orca-action-pill-shape[data-instant] {
+  transition: none;
+}
+
+/* The collapsed face leaves quickly; the panel's content arrives once the shape has mostly grown. */
+.orca-action-pill-face {
+  transition: opacity 120ms ease-out;
+}
+
+.orca-action-pill-sheet {
+  transition: opacity 120ms ease-out;
+}
+
+.orca-action-pill-sheet[data-open] {
+  transition: opacity 180ms ease-out 90ms;
+}
+
+@keyframes orca-action-pill-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes orca-action-pill-fade-out {
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes orca-action-pill-page-in-forward {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+
+@keyframes orca-action-pill-page-in-back {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+
+@keyframes orca-action-pill-page-out-forward {
+  to {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+
+@keyframes orca-action-pill-page-out-back {
+  to {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+
+.orca-action-pill-page-in-forward {
+  animation: orca-action-pill-page-in-forward 220ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.orca-action-pill-page-in-back {
+  animation: orca-action-pill-page-in-back 220ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.orca-action-pill-page-out-forward {
+  animation: orca-action-pill-page-out-forward 180ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+.orca-action-pill-page-out-back {
+  animation: orca-action-pill-page-out-back 180ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+/* The copy of a page sliding away: laid over the new one, its own content held still. */
+.orca-action-pill-ghost {
+  position: absolute;
+  right: 0;
+  left: 0;
+  pointer-events: none;
+}
+
+.orca-action-pill-ghost * {
+  animation: none !important;
+}
+
+@keyframes orca-action-pill-rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* Content that arrives after a read: a short fade up. */
+.orca-action-pill-rise {
+  animation: orca-action-pill-rise 200ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+@keyframes orca-action-pill-roll-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(70%);
+  }
+}
+
+@keyframes orca-action-pill-roll-out-up {
+  to {
+    opacity: 0;
+    transform: translateY(-70%);
+  }
+}
+
+@keyframes orca-action-pill-roll-in-down {
+  from {
+    opacity: 0;
+    transform: translateY(-70%);
+  }
+}
+
+@keyframes orca-action-pill-roll-out-down {
+  to {
+    opacity: 0;
+    transform: translateY(70%);
+  }
+}
+
+.orca-action-pill-roll-in-up {
+  animation: orca-action-pill-roll-in-up 220ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.orca-action-pill-roll-out-up {
+  animation: orca-action-pill-roll-out-up 180ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+.orca-action-pill-roll-in-down {
+  animation: orca-action-pill-roll-in-down 220ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+.orca-action-pill-roll-out-down {
+  animation: orca-action-pill-roll-out-down 180ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+
+/* One soft ring when more starts waiting. */
+@keyframes orca-action-pill-pulse {
+  from {
+    opacity: 0.5;
+    box-shadow: 0 0 0 0 var(--ring);
+  }
+  to {
+    opacity: 0;
+    box-shadow: 0 0 0 7px var(--ring);
+  }
+}
+
+.orca-action-pill-pulse {
+  animation: orca-action-pill-pulse 700ms ease-out both;
+}
+
+@keyframes orca-action-pill-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.08);
+  }
+}
+
+/* The check that says an answer went. */
+.orca-action-pill-pop {
+  animation: orca-action-pill-pop 240ms cubic-bezier(0.2, 0, 0, 1) both;
+}
+
+/* An answered row slides away, then the rows under it close up. */
+@keyframes orca-action-pill-row-leave {
+  0% {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    transform: translateX(0);
+  }
+  50% {
+    grid-template-rows: 1fr;
+    opacity: 0;
+    transform: translateX(32px);
+  }
+  100% {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    transform: translateX(32px);
+  }
+}
+
+/* It starts once the list has slid back in, so the two moves read one after the other. */
+.orca-action-pill-row-leave {
+  animation: orca-action-pill-row-leave 260ms cubic-bezier(0.4, 0, 0.2, 1) 180ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orca-action-pill-shape {
+    transition-property: opacity;
+    transition-duration: 160ms;
+    transition-timing-function: ease-out;
+  }
+
+  .orca-action-pill-page-in-forward,
+  .orca-action-pill-page-in-back,
+  .orca-action-pill-rise,
+  .orca-action-pill-roll-in-up,
+  .orca-action-pill-roll-in-down,
+  .orca-action-pill-pop {
+    animation-name: orca-action-pill-fade-in;
+  }
+
+  .orca-action-pill-page-out-forward,
+  .orca-action-pill-page-out-back,
+  .orca-action-pill-roll-out-up,
+  .orca-action-pill-roll-out-down,
+  .orca-action-pill-row-leave {
+    animation-name: orca-action-pill-fade-out;
+  }
+
+  .orca-action-pill-pulse {
+    animation: none;
+  }
+}

@@ -1,113 +1,65 @@
-// The pill's own window: frameless, transparent, always on top, hidden from screen capture, and
-// never focused until the person opens it (a macOS panel, so even then Orca is not activated).
-import { app, BrowserWindow, screen, type Display } from 'electron'
-import { desktopPreloadPath, desktopRendererHtmlPath } from '../window/desktop-bundle-paths'
-import { registerAppWindow } from '../window/app-window-registry'
-import { installPrivilegedWindowNavigationPolicy } from '../window/security/privileged-window-navigation'
-import { sharedPreloadWindowArguments } from '../window/shared-preload-window-arguments'
+// The pill's window state: where it sits, the frame it draws in, which parts take clicks, and when it
+// shows and hides. The page animates every change inside the frame; the frame moves only after a drag
+// or a display change.
+import type { BrowserWindow } from 'electron'
+import { screen } from 'electron'
 import { isWindowlessLaunch } from '../window/activation/foreground-activation-policy'
 import {
-  formatWindowKeyArgument,
-  formatWindowKindArgument
-} from '../../shared/window-ownership/window-identity-arguments'
-import {
   ACTION_PILL_STATE_CHANNEL,
+  type ActionPillLayout,
+  type ActionPillShape,
   type ActionPillState
 } from '../../shared/action-pill/action-pill-types'
 import {
   NO_SAVED_PILL_POSITIONS,
   PILL_SIZE,
   displayNearest,
-  panelBounds,
   resolvePillPosition,
   settlePillDrop,
-  type PillDisplay,
   type PillPoint,
+  type PillRect,
   type SavedPillPositions
 } from './action-pill-placement'
+import { actionPillFrame } from './action-pill-frame'
+import { ActionPillPointerWatch, type PointerWatchRead } from './action-pill-pointer-watch'
+import {
+  CAN_TOGGLE_FOCUSABLE,
+  PASSES_CLICKS_THROUGH,
+  connectedDisplays,
+  createPillBrowserWindow,
+  primaryDisplay
+} from './action-pill-browser-window'
 import type { ActionPillPositionStore } from './action-pill-position-store'
 
-const HTML = 'action-pill.html'
-// Windows has no non-activating panels: it takes focus only once opened; Linux can't toggle it.
-const CAN_TOGGLE_FOCUSABLE = process.platform === 'darwin' || process.platform === 'win32'
+// Long enough for the page to slide the pill back into its edge before the window goes.
+const HIDE_AFTER_MS = 320
+// Where the frame fits the pill (no pass-through), it shrinks once the panel has folded back.
+const SHRINK_AFTER_MS = 320
 
-function pillDisplay(display: Display): PillDisplay {
-  return { id: display.id, bounds: display.bounds, workArea: display.workArea }
-}
-
-function connectedDisplays(): PillDisplay[] {
-  return screen.getAllDisplays().map(pillDisplay)
-}
-
-function createPillBrowserWindow(at: PillPoint): BrowserWindow {
-  const window = new BrowserWindow({
-    ...PILL_SIZE,
-    ...at,
-    show: false,
-    frame: false,
-    transparent: true,
-    backgroundColor: '#00000000',
-    hasShadow: false,
-    resizable: false,
-    minimizable: false,
-    maximizable: false,
-    fullscreenable: false,
-    skipTaskbar: true,
-    alwaysOnTop: true,
-    focusable: !CAN_TOGGLE_FOCUSABLE,
-    acceptFirstMouse: true,
-    hiddenInMissionControl: true,
-    title: 'Orca',
-    ...(process.platform === 'darwin' ? { type: 'panel' } : {}),
-    webPreferences: {
-      preload: desktopPreloadPath(),
-      sandbox: true,
-      partition: 'orca-action-pill',
-      webviewTag: false,
-      spellcheck: false,
-      additionalArguments: [
-        formatWindowKeyArgument('actionPill'),
-        formatWindowKindArgument('actionPill'),
-        ...sharedPreloadWindowArguments()
-      ]
-    }
-  })
-  // Kept out of screen sharing and recordings, like the details it exists to hide.
-  window.setContentProtection(true)
-  window.setAlwaysOnTop(true, 'pop-up-menu')
-  window.setVisibleOnAllWorkspaces(true, {
-    visibleOnFullScreen: true,
-    skipTransformProcessType: true
-  })
-  registerAppWindow(window, { kind: 'actionPill', restore: 'none', windowKey: 'actionPill' })
-  installPrivilegedWindowNavigationPolicy(window.webContents)
-  // Its isolated session does not inherit the main session's deny-by-default permission policy.
-  window.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) =>
-    callback(false)
-  )
-  window.webContents.session.setPermissionCheckHandler(() => false)
-  window.webContents.on('dom-ready', () => {
-    if (!window.isDestroyed()) {
-      window.webContents.setZoomFactor(1)
-    }
-  })
-  if (!app.isPackaged && process.env.ELECTRON_RENDERER_URL) {
-    void window.loadURL(`${process.env.ELECTRON_RENDERER_URL}/${HTML}`)
-  } else {
-    void window.loadFile(desktopRendererHtmlPath(HTML))
-  }
-  return window
+function sameRect(a: PillRect | null, b: PillRect): boolean {
+  return !!a && a.x === b.x && a.y === b.y && a.width === b.width && a.height === b.height
 }
 
 export class ActionPillWindow {
   private window: BrowserWindow | null = null
   private saved: SavedPillPositions = NO_SAVED_PILL_POSITIONS
   private pill: PillPoint | null = null
+  private bounds: PillRect | null = null
+  private layout: ActionPillLayout | null = null
+  private layoutId = 0
   private dragOrigin: PillPoint | null = null
   private expanded = false
-  private state: ActionPillState = { count: 0, expanded: false }
+  private count = 0
+  private interactive = false
+  private shape: ActionPillShape | null = null
+  private hideTimer: ReturnType<typeof setTimeout> | null = null
+  private shrinkTimer: ReturnType<typeof setTimeout> | null = null
   private readonly loaded: Promise<void>
   private readonly onDisplaysChanged = (): void => this.placeOnDisplays()
+  private readonly pointer = new ActionPillPointerWatch(
+    () => this.pointerRead(),
+    (over) => this.takeClicks(over)
+  )
 
   constructor(private readonly positions: ActionPillPositionStore) {
     this.loaded = positions.read().then((saved) => {
@@ -121,78 +73,96 @@ export class ActionPillWindow {
     return this.expanded
   }
 
+  currentState(): ActionPillState {
+    return { count: this.count, expanded: this.expanded, layout: this.layout }
+  }
+
   async present(count: number): Promise<void> {
     await this.loaded
-    this.state = { count, expanded: this.expanded }
+    this.count = count
     if (count === 0) {
       this.collapse()
-      this.window?.hide()
+      this.publish()
+      this.hideSoon()
       return
     }
+    this.clearTimer('hide')
     const window = this.ensureWindow()
-    this.publish()
+    this.relayout()
     if (!window.isVisible() && !isWindowlessLaunch()) {
       // Never show(): the pill must not take focus or raise Orca when something new waits.
       window.showInactive()
     }
+    this.pointer.start()
   }
 
   expand(): void {
-    const window = this.window
-    if (!window || window.isDestroyed() || this.expanded || !this.pill) {
-      return
-    }
-    const display = displayNearest(this.pill, connectedDisplays())
-    if (!display) {
+    const window = this.live()
+    if (!window || this.expanded || this.count === 0) {
       return
     }
     this.expanded = true
-    window.setBounds(panelBounds(this.pill, display))
+    this.clearTimer('shrink')
+    this.relayout()
     if (CAN_TOGGLE_FOCUSABLE) {
       window.setFocusable(true)
     }
     // The person clicked it: take keys for Escape and a typed reply.
     window.focus()
-    this.publish()
   }
 
   collapse(): void {
-    const window = this.window
-    if (!window || window.isDestroyed() || !this.expanded) {
+    const window = this.live()
+    if (!window || !this.expanded) {
       return
     }
     this.expanded = false
     if (CAN_TOGGLE_FOCUSABLE) {
       window.setFocusable(false)
     }
-    if (this.pill) {
-      window.setBounds({ ...this.pill, ...PILL_SIZE })
-    }
     this.publish()
+    if (!PASSES_CLICKS_THROUGH) {
+      this.clearTimer('shrink')
+      this.shrinkTimer = setTimeout(() => {
+        this.shrinkTimer = null
+        this.relayout()
+      }, SHRINK_AFTER_MS)
+    }
+  }
+
+  /** Where the page draws now; only there does the window take clicks. */
+  setShape(shape: ActionPillShape | null): void {
+    this.shape = shape
   }
 
   dragStart(): void {
-    this.dragOrigin = this.expanded ? null : this.pill
+    this.dragOrigin = !this.expanded && this.bounds ? { x: this.bounds.x, y: this.bounds.y } : null
   }
 
   dragMove(dx: number, dy: number): void {
     const origin = this.dragOrigin
-    if (origin && this.window && !this.window.isDestroyed()) {
-      this.window.setPosition(Math.round(origin.x + dx), Math.round(origin.y + dy))
+    const window = this.live()
+    if (origin && window) {
+      window.setPosition(Math.round(origin.x + dx), Math.round(origin.y + dy))
     }
   }
 
   dragEnd(): void {
-    const window = this.window
-    if (!this.dragOrigin || !window || window.isDestroyed()) {
+    const window = this.live()
+    const layout = this.layout
+    if (!this.dragOrigin || !window || !layout) {
+      this.dragOrigin = null
       return
     }
     this.dragOrigin = null
     const [x = 0, y = 0] = window.getPosition()
-    const settled = settlePillDrop(this.saved, { x, y }, connectedDisplays())
+    const dropped = { x: x + layout.pill.x, y: y + layout.pill.y }
+    const settled = settlePillDrop(this.saved, dropped, connectedDisplays())
     this.saved = settled.saved
     this.pill = settled.point
-    window.setPosition(settled.point.x, settled.point.y)
+    // The window moved with the drag; place the frame for where the pill landed.
+    this.bounds = null
+    this.relayout()
     void this.positions.write(settled.saved).catch((error: unknown) => {
       console.warn('[action-pill] could not save where the pill sits', error)
     })
@@ -201,6 +171,9 @@ export class ActionPillWindow {
   dispose(): void {
     screen.off('display-removed', this.onDisplaysChanged)
     screen.off('display-metrics-changed', this.onDisplaysChanged)
+    this.clearTimer('hide')
+    this.clearTimer('shrink')
+    this.pointer.stop()
     const window = this.window
     this.window = null
     if (window && !window.isDestroyed()) {
@@ -208,41 +181,119 @@ export class ActionPillWindow {
     }
   }
 
-  currentState(): ActionPillState {
-    return this.state
+  private live(): BrowserWindow | null {
+    return this.window && !this.window.isDestroyed() ? this.window : null
+  }
+
+  /** The pointer and the drawn shape on screen, while the window shows and passes clicks through. */
+  private pointerRead(): PointerWatchRead | null {
+    const window = this.live()
+    if (!window || !PASSES_CLICKS_THROUGH || !window.isVisible()) {
+      return null
+    }
+    const frame = window.getBounds()
+    // A shape drawn for an earlier frame is stale until the page draws for this one.
+    const shape = this.layout && this.shape?.layoutId === this.layout.id ? this.shape : null
+    return {
+      pointer: screen.getCursorScreenPoint(),
+      frame,
+      shape: shape && {
+        x: frame.x + shape.x,
+        y: frame.y + shape.y,
+        width: shape.width,
+        height: shape.height
+      }
+    }
+  }
+
+  private takeClicks(over: boolean): void {
+    const window = this.live()
+    const next = over || this.dragOrigin !== null
+    if (!window || !PASSES_CLICKS_THROUGH || next === this.interactive) {
+      return
+    }
+    this.interactive = next
+    window.setIgnoreMouseEvents(!next, next ? undefined : { forward: true })
   }
 
   private publish(): void {
-    this.state = { count: this.state.count, expanded: this.expanded }
-    const contents = this.window?.webContents
+    const contents = this.live()?.webContents
     if (contents && !contents.isDestroyed()) {
-      contents.send(ACTION_PILL_STATE_CHANNEL, this.state)
+      contents.send(ACTION_PILL_STATE_CHANNEL, this.currentState())
     }
+  }
+
+  private clearTimer(which: 'hide' | 'shrink'): void {
+    const timer = which === 'hide' ? this.hideTimer : this.shrinkTimer
+    if (timer) {
+      clearTimeout(timer)
+    }
+    if (which === 'hide') {
+      this.hideTimer = null
+    } else {
+      this.shrinkTimer = null
+    }
+  }
+
+  private hideSoon(): void {
+    if (this.hideTimer || !this.live()?.isVisible()) {
+      return
+    }
+    this.hideTimer = setTimeout(() => {
+      this.hideTimer = null
+      const window = this.live()
+      if (window && this.count === 0) {
+        window.hide()
+        this.pointer.stop()
+        this.takeClicks(false)
+      }
+    }, HIDE_AFTER_MS)
+  }
+
+  /** Fits the frame to where the pill sits and tells the page; moves the window only when it changed. */
+  private relayout(): void {
+    const window = this.live()
+    const pill = this.pill
+    if (!window || !pill) {
+      return
+    }
+    const center = { x: pill.x + PILL_SIZE.width / 2, y: pill.y + PILL_SIZE.height / 2 }
+    const display = displayNearest(center, connectedDisplays())
+    if (!display) {
+      return
+    }
+    const frame = actionPillFrame(pill, display, {
+      open: this.expanded || this.shrinkTimer !== null,
+      passThrough: PASSES_CLICKS_THROUGH
+    })
+    if (!sameRect(this.bounds, frame.bounds)) {
+      this.bounds = frame.bounds
+      this.layoutId += 1
+      window.setBounds(frame.bounds)
+    }
+    this.layout = { id: this.layoutId, ...frame.layout }
+    this.publish()
   }
 
   private placeOnDisplays(): void {
-    if (!this.window || this.window.isDestroyed()) {
+    if (!this.live()) {
       return
     }
     this.collapse()
-    this.pill = resolvePillPosition(
-      this.saved,
-      connectedDisplays(),
-      pillDisplay(screen.getPrimaryDisplay())
-    )
-    this.window.setBounds({ ...this.pill, ...PILL_SIZE })
+    this.pill = resolvePillPosition(this.saved, connectedDisplays(), primaryDisplay())
+    this.relayout()
   }
 
   private ensureWindow(): BrowserWindow {
-    if (this.window && !this.window.isDestroyed()) {
-      return this.window
+    const live = this.live()
+    if (live) {
+      return live
     }
-    this.pill = resolvePillPosition(
-      this.saved,
-      connectedDisplays(),
-      pillDisplay(screen.getPrimaryDisplay())
-    )
-    const window = createPillBrowserWindow(this.pill)
+    this.pill = resolvePillPosition(this.saved, connectedDisplays(), primaryDisplay())
+    this.bounds = null
+    this.interactive = false
+    this.shape = null
+    const window = createPillBrowserWindow({ ...this.pill, ...PILL_SIZE })
     window.on('blur', () => {
       // A click outside closes it, like Escape.
       this.collapse()
@@ -251,6 +302,7 @@ export class ActionPillWindow {
       if (this.window === window) {
         this.window = null
         this.expanded = false
+        this.layout = null
       }
     })
     window.webContents.on('did-finish-load', () => this.publish())

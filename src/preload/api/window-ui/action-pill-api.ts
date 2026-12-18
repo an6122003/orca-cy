@@ -3,6 +3,7 @@ import type {
   ActionPillAnswerResult,
   ActionPillDetail,
   ActionPillItem,
+  ActionPillShape,
   ActionPillState
 } from '../../../shared/action-pill/action-pill-types'
 
@@ -19,4 +20,6 @@ export type ActionPillApi = {
   dragStart: () => Promise<void>
   dragMove: (dx: number, dy: number) => Promise<void>
   dragEnd: () => Promise<void>
+  /** Where the pill or panel is drawn, null when nothing is; elsewhere clicks pass to what is below. */
+  setShape: (shape: ActionPillShape | null) => Promise<void>
 }

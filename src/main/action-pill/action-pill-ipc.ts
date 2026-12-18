@@ -2,17 +2,20 @@
 import type { IpcMainInvokeEvent } from 'electron'
 import type { IpcHandleRegistrar } from '../ipc/lazy-ipc-handle-group'
 import { senderIs } from '../window/app-window-registry'
+import type {
+  ActionPillAnswerResult,
+  ActionPillDetail,
+  ActionPillItem,
+  ActionPillState
+} from '../../shared/action-pill/action-pill-types'
 import {
   isActionPillItemId,
   readActionPillAnswer,
-  type ActionPillAnswerResult,
-  type ActionPillDetail,
-  type ActionPillItem,
-  type ActionPillState
-} from '../../shared/action-pill/action-pill-types'
+  readActionPillShape
+} from '../../shared/action-pill/action-pill-answer-wire'
 import type { ActionPillController } from './action-pill-controller'
 
-const HIDDEN: ActionPillState = { count: 0, expanded: false }
+const HIDDEN: ActionPillState = { count: 0, expanded: false, layout: null }
 // Bounds one drag step; a pill is never moved farther than any display is wide.
 const MAX_DRAG_DELTA = 100_000
 
@@ -45,7 +48,7 @@ export function registerActionPillIpc(
   })
   ipc.handle('actionPill:detail', async (event, id: unknown): Promise<ActionPillDetail | null> => {
     const controller = await pill(event)
-    return controller && isActionPillItemId(id) ? controller.detail(id) : null
+    return controller && isActionPillItemId(id) ? await controller.detail(id) : null
   })
   ipc.handle('actionPill:answer', async (event, raw: unknown): Promise<ActionPillAnswerResult> => {
     const controller = await pill(event)
@@ -71,5 +74,13 @@ export function registerActionPillIpc(
   ipc.handle('actionPill:dragEnd', async (event): Promise<void> => {
     const controller = await pill(event)
     controller?.dragEnd()
+  })
+  ipc.handle('actionPill:setShape', async (event, raw: unknown): Promise<void> => {
+    const controller = await pill(event)
+    // null: nothing is drawn, so nothing takes clicks.
+    const shape = raw === null ? null : readActionPillShape(raw)
+    if (controller && (raw === null || shape)) {
+      controller.setShape(shape)
+    }
   })
 }

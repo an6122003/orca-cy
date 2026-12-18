@@ -21,5 +21,6 @@ export const actionPillApi: ActionPillApi = {
   open: (id) => ipcRenderer.invoke('actionPill:open', id),
   dragStart: () => ipcRenderer.invoke('actionPill:dragStart'),
   dragMove: (dx, dy) => ipcRenderer.invoke('actionPill:dragMove', dx, dy),
-  dragEnd: () => ipcRenderer.invoke('actionPill:dragEnd')
+  dragEnd: () => ipcRenderer.invoke('actionPill:dragEnd'),
+  setShape: (shape) => ipcRenderer.invoke('actionPill:setShape', shape)
 }

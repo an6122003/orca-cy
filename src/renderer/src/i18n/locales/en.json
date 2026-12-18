@@ -35666,7 +35666,8 @@
   "actionPill": {
     "collapsed": {
       "one": "Action needed",
-      "many": "{{count}} actions waiting"
+      "many": "{{count}} actions waiting",
+      "label": "Needs you"
     },
     "close": "Close",
     "back": "Back",
@@ -35675,8 +35676,10 @@
     "item": {
       "bot": "{{name}} needs you ({{count}})",
       "access": "{{person}} asks to use {{name}}",
-      "untitled": "Untitled chat"
+      "untitled": "Untitled chat",
+      "untitledItem": "Untitled item"
     },
+    "agent": "Agent",
     "approval": {
       "title": "Allow {{tool}}?"
     },
@@ -35684,6 +35687,11 @@
       "placeholder": "Type a reply",
       "send": "Send"
     },
+    "questions": {
+      "optional": "Optional",
+      "pickAny": "Pick any that apply"
+    },
+    "sent": "Sent",
     "answerFailed": "That did not go through. The prompt may have changed.",
     "openOnly": "Answer this one in Orca.",
     "openInOrca": "Open in Orca"

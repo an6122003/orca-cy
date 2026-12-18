@@ -5,6 +5,7 @@ import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import type { GlobalSettings } from '../../shared/settings/global-settings-types'
 import { registerLazyIpcHandleGroup } from '../ipc/lazy-ipc-handle-group'
 import { getProfileUserDataPath } from '../orca-profiles/profile-storage-paths'
+import { getHostDisplayLabelOverrides } from '../../shared/execution-host/host-setting-overrides'
 import type { ActionPillController } from './action-pill-controller'
 
 const ACTION_PILL_IPC_CHANNELS: readonly string[] = [
@@ -17,21 +18,40 @@ const ACTION_PILL_IPC_CHANNELS: readonly string[] = [
   'actionPill:open',
   'actionPill:dragStart',
   'actionPill:dragMove',
-  'actionPill:dragEnd'
+  'actionPill:dragEnd',
+  'actionPill:setShape'
 ]
 
-async function startActionPill(runtime: OrcaRuntimeService): Promise<ActionPillController> {
-  const [{ ActionPillController }, { ActionPillWindow }, { actionPillPositionFile }, registry] =
-    await Promise.all([
-      import('./action-pill-controller'),
-      import('./action-pill-window'),
-      import('./action-pill-position-store'),
-      import('../native-chat/agent-session-wire/host/structured-agent-session-registry')
-    ])
-  const window = new ActionPillWindow(actionPillPositionFile(getProfileUserDataPath()))
-  const controller = new ActionPillController(runtime, window, () =>
-    registry.getStructuredAgentSessionHost()
-  )
+async function startActionPill(
+  store: Store,
+  runtime: OrcaRuntimeService
+): Promise<ActionPillController> {
+  const [
+    { ActionPillController },
+    { ActionPillWindow },
+    { actionPillPositionFile },
+    { actionPillRpc },
+    registry,
+    environments
+  ] = await Promise.all([
+    import('./action-pill-controller'),
+    import('./action-pill-window'),
+    import('./action-pill-position-store'),
+    import('./action-pill-rpc'),
+    import('../native-chat/agent-session-wire/host/structured-agent-session-registry'),
+    import('../../shared/remote-runtime/host-store/runtime-environment-store')
+  ])
+  const userDataPath = getProfileUserDataPath()
+  const window = new ActionPillWindow(actionPillPositionFile(userDataPath))
+  const controller = new ActionPillController(runtime, window, {
+    chat: () => registry.getStructuredAgentSessionHost(),
+    rpc: actionPillRpc(runtime),
+    hostNames: async () => ({
+      sshTargets: store.getSshTargets(),
+      environments: await environments.listEnvironments(userDataPath),
+      overrides: getHostDisplayLabelOverrides(store.getSettings())
+    })
+  })
   controller.start()
   return controller
 }
@@ -42,7 +62,7 @@ export function registerActionPill(store: Store, runtime: OrcaRuntimeService): v
   const sync = (settings: GlobalSettings): void => {
     const on = settings.notifications?.privateActionPill === true
     if (on && !running) {
-      running = startActionPill(runtime).catch((error: unknown) => {
+      running = startActionPill(store, runtime).catch((error: unknown) => {
         console.warn('[action-pill] could not start', error)
         running = null
         return null

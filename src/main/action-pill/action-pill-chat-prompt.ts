@@ -1,24 +1,25 @@
-// A chat's waiting prompt as the pill shows it, and the person's answer sent through the chat host's
-// respondToPrompt with the same fields and envelope a click on the chat's own approval card sends.
+// A chat's waiting prompt read from its journal now, and the person's answer sent through the chat
+// host's respondToPrompt with the same fields and envelope a click on the chat's own card sends.
 import { randomUUID } from 'node:crypto'
 import { createStructuredAgentSessionOperationId } from '../../shared/agent-session/lifecycle/operations/structured-agent-session-mutation'
 import { computeAgentSessionPayloadFingerprint } from '../../shared/agent-session/lifecycle/operations/agent-session-mutation-envelope'
-import { agentSessionPromptQuestions } from '../../shared/agent-session/requests/prompts/agent-session-question-answer'
-import type {
-  AgentJournalQuestion,
-  AgentJournalRenderItem
-} from '../../shared/agent-session/journal/agent-session-journal-types'
-import type {
-  ActionPillAnswer,
-  ActionPillDetail,
-  ActionPillOption
-} from '../../shared/action-pill/action-pill-types'
+import type { AgentJournalRenderItem } from '../../shared/agent-session/journal/agent-session-journal-types'
+import type { ActionPillAnswer, ActionPillPrompt } from '../../shared/action-pill/action-pill-types'
 import type { ConversationChat } from '../external-conversations/external-conversation-chat'
 import type { StructuredAgentSessionCaller } from '../native-chat/agent-session-wire/host/structured-agent-session-host-types'
-import type { AgentSessionPromptRequest } from '../native-chat/agent-session-wire/operations/structured-agent-session-turns-prompt'
-import { formatConnectorApprovalSummary } from '../external-conversations/external-conversation-approval-summary'
+import {
+  actionPillChatPrompt,
+  actionPillChatPromptKey,
+  chatPromptAnswer
+} from './action-pill-chat-prompt-view'
 
-/** What the pill reads of the native-chat host, the same host the chat's approval cards answer through. */
+export type ActionPillConversation = {
+  currentFence: number
+  provider?: string
+  location?: { executionHostId: string; workspaceId: string }
+}
+
+/** What the pill reads of the native-chat host, the same host the chat's own cards answer through. */
 export type ActionPillChat = {
   publishedWork(
     sessionId: string
@@ -30,7 +31,7 @@ export type ActionPillChat = {
     caller: StructuredAgentSessionCaller,
     params: Parameters<ConversationChat['respondToPrompt']>[1]
   ): Promise<{ ok: boolean }>
-  deps: { store: { getConversation(sessionId: string): { currentFence: number } | null } }
+  deps: { store: { getConversation(sessionId: string): ActionPillConversation | null } }
 }
 
 /** A person on this desktop, answering from the pill. */
@@ -39,120 +40,31 @@ const ACTION_PILL_CALLER: StructuredAgentSessionCaller = {
   userClient: 'desktop'
 }
 
-type PromptAnswer = {
-  kind: AgentSessionPromptRequest['kind']
-  fields: Omit<AgentSessionPromptRequest, 'kind'>
+/** Why the journal first: the status publish keeps a chat's prompts only after a live read, and some
+ *  republishes drop them, so a waiting question could read as nothing to answer. */
+async function waitingPrompts(
+  chat: ActionPillChat,
+  sessionId: string
+): Promise<readonly AgentJournalRenderItem[]> {
+  const work = await chat.currentWork(sessionId).catch(() => null)
+  return work ? work.actionablePrompts() : (chat.publishedWork(sessionId)?.actionablePrompts ?? [])
 }
 
-const QUESTION_TEXT_LIMIT = 2_000
-
-function optionsOf(options: readonly ActionPillOption[]): ActionPillOption[] {
-  return options.map(({ id, label, description }) => ({
-    id,
-    label,
-    ...(description ? { description } : {})
-  }))
-}
-
-/** One question with one pick, or a typed reply: the shapes a small panel can ask well. */
-function singleQuestion(item: AgentJournalRenderItem): AgentJournalQuestion | null {
-  if (item.body.kind !== 'question') {
-    return null
-  }
-  const questions = agentSessionPromptQuestions(item.body)
-  const [question] = questions
-  return questions.length === 1 &&
-    question &&
-    !question.multiSelect &&
-    (question.options.length > 0 || question.freeTextQuestionId)
-    ? question
-    : null
-}
-
-function questionsText(item: AgentJournalRenderItem): string | undefined {
-  if (item.body.kind !== 'question') {
-    return undefined
-  }
-  const text = agentSessionPromptQuestions(item.body)
-    .map((question) => [question.header, question.question].filter(Boolean).join('\n'))
-    .join('\n\n')
-    .trim()
-  return text ? text.slice(0, QUESTION_TEXT_LIMIT) : undefined
-}
-
-export function actionPillPromptDetail(item: AgentJournalRenderItem): ActionPillDetail {
-  const { body } = item
-  if (body.kind === 'approval') {
-    const tool = body.displayName || body.title
-    const summary = formatConnectorApprovalSummary(body, tool, { markdown: false })
-    return {
-      kind: 'prompt',
-      prompt: {
-        kind: 'approval',
-        itemId: item.itemId,
-        revision: item.revision,
-        tool,
-        ...(summary ? { summary } : {}),
-        options: optionsOf(body.options)
-      }
-    }
-  }
-  const question = singleQuestion(item)
-  if (!question) {
-    return { kind: 'open-only', text: questionsText(item) }
-  }
-  return {
-    kind: 'prompt',
-    prompt: {
-      kind: 'question',
-      itemId: item.itemId,
-      revision: item.revision,
-      question: question.question,
-      ...(question.header ? { header: question.header } : {}),
-      options: optionsOf(question.options),
-      acceptsText: Boolean(question.freeTextQuestionId)
-    }
-  }
-}
-
-/** The chat's first waiting prompt, as of its last status publish. */
-export function readActionPillChatDetail(
+/** The chat's first waiting prompt the pill can answer in place. */
+export async function readActionPillChatPrompt(
   chat: ActionPillChat | null,
   sessionId: string
-): ActionPillDetail | null {
-  const item = chat?.publishedWork(sessionId)?.actionablePrompts[0]
-  return item ? actionPillPromptDetail(item) : null
-}
-
-function answerFields(item: AgentJournalRenderItem, answer: ActionPillAnswer): PromptAnswer | null {
-  const target = { itemId: item.itemId, expectedRevision: item.revision }
-  if (item.body.kind === 'approval') {
-    const optionId = 'optionId' in answer ? answer.optionId : null
-    return optionId && item.body.options.some((option) => option.id === optionId)
-      ? { kind: 'approval', fields: { ...target, optionId } }
-      : null
-  }
-  const question = singleQuestion(item)
-  if (!question) {
+): Promise<ActionPillPrompt | null> {
+  if (!chat) {
     return null
   }
-  if ('text' in answer) {
-    return question.freeTextQuestionId
-      ? {
-          kind: 'question',
-          fields: {
-            ...target,
-            answers: [{ questionId: question.id, optionIds: [], other: answer.text }]
-          }
-        }
-      : null
+  for (const item of await waitingPrompts(chat, sessionId)) {
+    const prompt = actionPillChatPrompt(item)
+    if (prompt) {
+      return prompt
+    }
   }
-  return question.options.some((option) => option.id === answer.optionId)
-    ? {
-        kind: 'question',
-        fields: { ...target, answers: [{ questionId: question.id, optionIds: [answer.optionId] }] }
-      }
-    : null
+  return null
 }
 
 /** Answers the prompt the pill showed, only while that exact revision still waits. */
@@ -161,13 +73,16 @@ export async function answerActionPillChatPrompt(
   sessionId: string,
   answer: ActionPillAnswer
 ): Promise<boolean> {
-  const work = await chat?.currentWork(sessionId)
+  if (!chat) {
+    return false
+  }
+  const work = await chat.currentWork(sessionId).catch(() => null)
   const item = work
     ?.actionablePrompts()
-    .find(({ itemId, revision }) => itemId === answer.itemId && revision === answer.revision)
-  const conversation = chat?.deps.store.getConversation(sessionId)
-  const answering = item ? answerFields(item, answer) : null
-  if (!chat || !answering || !conversation) {
+    .find((entry) => actionPillChatPromptKey(entry) === answer.key)
+  const conversation = chat.deps.store.getConversation(sessionId)
+  const answering = item ? chatPromptAnswer(item, answer) : null
+  if (!answering || !conversation) {
     return false
   }
   const { kind, fields } = answering

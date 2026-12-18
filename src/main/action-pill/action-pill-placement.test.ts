@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   NO_SAVED_PILL_POSITIONS,
-  PANEL_SIZE,
   PILL_SIZE,
   defaultPillPosition,
-  panelBounds,
   readSavedPillPositions,
   resolvePillPosition,
   settlePillDrop,
@@ -68,13 +66,6 @@ describe('action pill placement', () => {
     expect(resolvePillPosition(onSide.saved, [primary, shrunk], primary)).toEqual(
       defaultPillPosition(primary)
     )
-  })
-
-  it('opens the panel on the pill display work area even from a corner', () => {
-    const corner = { x: 1440 - PILL_SIZE.width, y: 900 - PILL_SIZE.height }
-    const rect = panelBounds(corner, primary)
-    expect(rect.width).toBe(PANEL_SIZE.width)
-    expect(inside(rect, primary.workArea)).toBe(true)
   })
 
   it('reads only well-formed saved positions', () => {

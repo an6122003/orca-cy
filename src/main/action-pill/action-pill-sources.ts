@@ -4,13 +4,14 @@ import { accessRequestPerson } from '../../shared/bots/bot-access-request'
 import type { BotNeedsYouCounts } from '../../shared/bots/bot-change-scope'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import type { ActionPillAccessRequest, ActionPillSources } from './action-pill-items'
+import type { ActionPillBotItems } from './action-pill-bot-items'
 
 export type ActionPillRuntime = Pick<
   OrcaRuntimeService,
   'readAgentListPublication' | 'onAgentListChanged' | 'onClientEvent' | 'onBotsWritten'
 > & {
-  readonly bots: Pick<OrcaRuntimeService['bots'], 'enabled' | 'list'>
-  readonly botItems: Pick<OrcaRuntimeService['botItems'], 'needsYouCounts'>
+  readonly bots: Pick<OrcaRuntimeService['bots'], 'enabled' | 'list' | 'readAvatarImage'>
+  readonly botItems: ActionPillBotItems
   readonly botAccessWatch: Pick<
     NonNullable<OrcaRuntimeService['botAccessWatch']>,
     'list' | 'cachedPendingCount'
@@ -85,11 +86,7 @@ export class ActionPillSourceWatch {
     }
     const listed = await watch.list().catch(() => null)
     return listed?.ok
-      ? listed.value.map((request) => ({
-          requestId: request.requestId,
-          botId: request.botId,
-          person: accessRequestPerson(request)
-        }))
+      ? listed.value.map((request) => ({ request, person: accessRequestPerson(request) }))
       : []
   }
 
