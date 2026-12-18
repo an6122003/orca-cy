@@ -322,7 +322,7 @@ describe('resolveRemoteServerReleaseTarget', () => {
                 'redirect',
                 302,
                 'HEAD',
-                `https://github.com/stablyai/orca/releases/tag/${tag}`
+                `https://github.com/an6122003/orca-cy/releases/tag/${tag}`
               )
             })
           }
@@ -331,7 +331,7 @@ describe('resolveRemoteServerReleaseTarget', () => {
       })
     }
 
-    stubLatestRedirect('v2.1.0')
+    stubLatestRedirect('v2.1.0-cy.1')
     await expect(
       resolveRemoteServerReleaseTarget(target, {}, policy, {
         fetchReleaseTags: async () => ({
@@ -343,7 +343,7 @@ describe('resolveRemoteServerReleaseTarget', () => {
       })
     ).resolves.toEqual({ kind: 'not-ready' })
 
-    stubLatestRedirect('v2.0.0')
+    stubLatestRedirect('v2.0.0-cy.1')
     await expect(
       resolveRemoteServerReleaseTarget(target, {}, policy, {
         fetchReleaseTags: async () => ({
@@ -355,7 +355,7 @@ describe('resolveRemoteServerReleaseTarget', () => {
       })
     ).resolves.toEqual({ kind: 'unavailable' })
 
-    stubLatestRedirect('v2.1.0')
+    stubLatestRedirect('v2.1.0-cy.1')
     await expect(
       resolveRemoteServerReleaseTarget(target, {}, policy, {
         fetchReleaseTags: async () => ({
@@ -379,11 +379,11 @@ describe('resolveRemoteServerReleaseTarget', () => {
       hadChannelCandidates: false,
       releaseDelay: {
         heldRelease: null,
-        isTagOldEnough: (tag: string) => tag === 'v2.0.5'
+        isTagOldEnough: (tag: string) => tag === 'v2.0.5-cy.1'
       }
     })
 
-    stubLatestRedirect('v2.1.0')
+    stubLatestRedirect('v2.1.0-cy.1')
     await expect(
       resolveRemoteServerReleaseTarget(target, {}, delayedPolicy, {
         fetchReleaseTags: delayedNoCandidates,
@@ -391,7 +391,7 @@ describe('resolveRemoteServerReleaseTarget', () => {
       })
     ).resolves.toEqual({ kind: 'not-available', delayedUpdate: null })
 
-    stubLatestRedirect('v2.0.5')
+    stubLatestRedirect('v2.0.5-cy.1')
     await expect(
       resolveRemoteServerReleaseTarget(target, {}, delayedPolicy, {
         fetchReleaseTags: delayedNoCandidates,
@@ -403,7 +403,7 @@ describe('resolveRemoteServerReleaseTarget', () => {
   it('returns unavailable when REST history fails under a floor or unsettled delay instead of not-available', async () => {
     const atomFeed = (tag: string, updatedIso: string) =>
       new Response(
-        `<feed><entry><link href="https://github.com/stablyai/orca/releases/tag/${tag}"/><updated>${updatedIso}</updated></entry></feed>`,
+        `<feed><entry><link href="https://github.com/an6122003/orca-cy/releases/tag/${tag}"/><updated>${updatedIso}</updated></entry></feed>`,
         { status: 200 }
       )
     const stubRest503 = (tag: string, updatedIso: string): void => {
@@ -431,7 +431,7 @@ describe('resolveRemoteServerReleaseTarget', () => {
     ).resolves.toEqual({ kind: 'unavailable' })
 
     // 2. Unsettled 7-day delay with only a 1-day-old release in Atom and REST returning 503.
-    stubRest503('v2.2.0', new Date(NOW - DAY_MS).toISOString())
+    stubRest503('v2.2.0-cy.1', new Date(NOW - DAY_MS).toISOString())
     await expect(
       resolveRemoteServerReleaseTarget(
         { currentVersion: '2.0.0', hostPlatform: 'linux', installMode: 'interactive' },
@@ -467,7 +467,7 @@ describe('resolveRemoteServerReleaseTarget', () => {
     ).resolves.toEqual({ kind: 'not-available', delayedUpdate: null })
 
     // 4. Team minimum + 7-day delay + ready Atom candidate (v2.0.2, published yesterday) + REST 503 -> offers v2.0.2.
-    stubRest503('v2.0.2', new Date(NOW - DAY_MS).toISOString())
+    stubRest503('v2.0.2-cy.1', new Date(NOW - DAY_MS).toISOString())
     const readyProbe = async () => ({ readiness: 'ready' as const, daemonProtocolVersion: null })
     const atomFallbackResult = await resolveRemoteServerReleaseTarget(
       { currentVersion: '2.0.0', hostPlatform: 'linux', installMode: 'interactive' },
@@ -482,7 +482,7 @@ describe('resolveRemoteServerReleaseTarget', () => {
     )
     expect(atomFallbackResult.kind).toBe('target')
     if (atomFallbackResult.kind === 'target') {
-      expect(atomFallbackResult.targetTag).toBe('v2.0.2')
+      expect(atomFallbackResult.targetTag).toBe('v2.0.2-cy.1')
     }
 
     // 5. Same team minimum + 7-day delay with NO qualifying Atom candidate + REST 503 -> unavailable.
@@ -504,7 +504,7 @@ describe('resolveRemoteServerReleaseTarget', () => {
     // 6. Successful REST history still prefers the older aged-out qualifying release (v2.0.1) over yesterday's v2.0.2.
     mainHttpFetchMock.mockImplementation(async (url: string) =>
       url.endsWith('/releases.atom')
-        ? atomFeed('v2.0.2', new Date(NOW - DAY_MS).toISOString())
+        ? atomFeed('v2.0.2-cy.1', new Date(NOW - DAY_MS).toISOString())
         : new Response(
             JSON.stringify([
               {
@@ -531,7 +531,7 @@ describe('resolveRemoteServerReleaseTarget', () => {
       kind: 'target',
       targetTag: 'v2.0.1',
       delayedUpdate: {
-        version: '2.0.2',
+        version: '2.0.2-cy.1',
         releasedAt: new Date(NOW - DAY_MS).toISOString(),
         availableAt: new Date(NOW + 6 * DAY_MS).toISOString(),
         delayDays: 7
@@ -542,7 +542,7 @@ describe('resolveRemoteServerReleaseTarget', () => {
     let cappedPage = 0
     mainHttpFetchMock.mockImplementation(async (url: string) => {
       if (url.endsWith('/releases.atom')) {
-        return atomFeed('v1.4.295', new Date(NOW - DAY_MS).toISOString())
+        return atomFeed('v1.4.295-cy.1', new Date(NOW - DAY_MS).toISOString())
       }
       cappedPage += 1
       const pageEntries = Array.from({ length: 20 }, (_, i) => ({

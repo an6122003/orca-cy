@@ -17,7 +17,7 @@ import type { UpdaterCodedMessage } from '../../../../../shared/updater/updater-
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
 import {
   DEV_CHANNEL_PLATFORM_LABEL,
-  RELEASE_CHANNELS,
+  OFFERED_RELEASE_CHANNELS,
   getVersionChannel,
   isChannelSupportedOnPlatform,
   requiresManualDevChannelInstall,
@@ -269,7 +269,7 @@ export function ReleaseChannelSection(): React.JSX.Element {
               }}
               ariaLabelledBy={channelLabelId}
               size="sm"
-              options={RELEASE_CHANNELS.map((channel) => {
+              options={OFFERED_RELEASE_CHANNELS.map((channel) => {
                 const supported = isChannelSupportedOnPlatform(channel, platform, arch)
                 return {
                   value: channel,

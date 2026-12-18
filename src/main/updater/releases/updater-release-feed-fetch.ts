@@ -1,13 +1,16 @@
 import { getMainHttpClient } from '../../network/http-client'
-import { normalizeTagToVersion } from '../../../shared/updater/release-channel'
-import { compareVersions, isValidVersion } from './updater-fallback'
+import { APP_RELEASE_REPO, normalizeTagToVersion } from '../../../shared/updater/release-channel'
+import { isOrcaCyReleaseVersion } from '../../../shared/fork/orca-cy-identity'
+import { escapeRegex } from '../../../shared/text/regex-escaping'
+import { compareVersions } from './updater-fallback'
 import { raceWithAbort, type DatedReleaseTag } from './updater-release-delay'
 import { FETCH_TIMEOUT_MS } from './updater-release-readiness'
 
-const ATOM_FEED_URL = 'https://github.com/stablyai/orca/releases.atom'
+const RELEASES_URL = `https://github.com/${APP_RELEASE_REPO}/releases`
+const ATOM_FEED_URL = `${RELEASES_URL}.atom`
 // Atom includes stable and prerelease tags without channel filtering.
 const ENTRY_RE = /<entry>([\s\S]*?)<\/entry>/g
-const TAG_HREF_RE = /href="https:\/\/github\.com\/stablyai\/orca\/releases\/tag\/([^"]+)"/
+const TAG_HREF_RE = new RegExp(`href="${escapeRegex(RELEASES_URL)}/tag/([^"]+)"`)
 const ENTRY_UPDATED_RE = /<updated>([^<]+)<\/updated>/
 // Why: the feed is ~3 MB uncompressed and GitHub can take seconds to render it, so a total 5 s
 // deadline failed slow links mid-body (#55015). Only a body stall fails fast; retries and the
@@ -96,7 +99,8 @@ function parseReleaseFeed(body: string): DatedReleaseTag[] {
       continue
     }
     const version = normalizeTagToVersion(tag)
-    if (isValidVersion(version)) {
+    // Only the fork's own cy releases are updates for it.
+    if (isOrcaCyReleaseVersion(version)) {
       const releasedAt = Date.parse(entry[1].match(ENTRY_UPDATED_RE)?.[1] ?? '')
       tags.push({ tag, version, releasedAt: Number.isNaN(releasedAt) ? null : releasedAt })
     }
