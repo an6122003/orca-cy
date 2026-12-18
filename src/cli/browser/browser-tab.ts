@@ -20,8 +20,11 @@ import {
 import { RuntimeClientError, RuntimeRpcFailureError } from '../runtime/connection/types'
 import { escapeTerminalControlCharacters } from '../../shared/terminal/output/terminal-control-character-escape'
 import { isBrowserTabSplitDirection } from '../../shared/browser/workspaces/browser-tab-split-direction'
-import { getBrowserWorktreeSelector } from '../workspace-selection/workspace-selector'
-import { getBrowserCommandTarget, getScopedBrowserWorktreeSelector } from './browser-command-target'
+import {
+  getBrowserCommandTarget,
+  getBrowserTabsWorktreeSelector,
+  getScopedBrowserWorktreeSelector
+} from './browser-command-target'
 
 export const BROWSER_TAB_HANDLERS: Record<string, CommandHandler> = {
   'open-url': async ({ flags, client, cwd, json }) => {
@@ -41,7 +44,7 @@ export const BROWSER_TAB_HANDLERS: Record<string, CommandHandler> = {
     printResult(result, json, (v) => `Opened URL in tab ${v.browserPageId}`)
   },
   'tab list': async ({ flags, client, cwd, json }) => {
-    const worktree = await getBrowserWorktreeSelector(flags, cwd, client)
+    const worktree = await getBrowserTabsWorktreeSelector(flags, cwd, client)
     const result = await client.call<BrowserTabListResult>('browser.tabList', { worktree })
     printResult(result, json, (value) =>
       formatTabList(value, {

@@ -196,6 +196,26 @@ async function selectCallerChatWorkspace(
     : selectWorktreeIdOnHost(catalog, worktreeId, hostId)
 }
 
+/** An Orca chat's own workspace on this host, for its browser tabs; undefined for anything but a
+ *  chat here (terminals keep their workspace env) or when the host can't name it. Browser commands
+ *  prefer it to a deeper workspace enclosing cwd: a chat in ~ working in ~/project would otherwise
+ *  open its tabs in the project's workspace, away from the chat and the phone chat's browser strip. */
+export async function resolveCallerChatBrowserWorkspace(
+  cwd: string,
+  client: RuntimeClient
+): Promise<string | undefined> {
+  if (
+    client.isRemote ||
+    getCallerWorkspaceIds().length > 0 ||
+    createChatCallerEvidence(process.env) === undefined ||
+    isLaunchedByAnotherRuntime(process.env, client.userDataPath)
+  ) {
+    return undefined
+  }
+  const catalog = await readEnclosingWorkspaceCatalog(client, cwd)
+  return await selectCallerChatWorkspace(catalog, getCallerExecutionHostId(), client)
+}
+
 /** A chat's child drops its launching pane's workspace env, so ask the host; anything unresolved is undefined. */
 async function readCallerChatWorkspaceId(client: RuntimeClient): Promise<string | undefined> {
   const sessionId = createChatCallerEvidence(process.env)?.agentSessionId

@@ -11,6 +11,7 @@ import { readInjectedAgentSessionId } from '../../shared/agent-session/lifecycle
 import {
   getBrowserWorktreeSelector,
   normalizeWorktreeSelectorForCaller,
+  resolveCallerChatBrowserWorkspace,
   resolveCurrentWorktreeSelector
 } from '../workspace-selection/workspace-selector'
 
@@ -60,13 +61,29 @@ async function getEnforceableExpectUrl(
   return expectUrl
 }
 
+/** The workspace a browser command means. With no --worktree, an Orca chat's agent gets its chat's
+ *  own workspace, so the tabs it opens sit beside the chat; anyone else gets the one enclosing cwd. */
+export async function getBrowserTabsWorktreeSelector(
+  flags: Map<string, string | boolean>,
+  cwd: string,
+  client: RuntimeClient
+): Promise<string | undefined> {
+  if (getPresentStringFlag(flags, 'worktree') === undefined) {
+    const chatOwn = await resolveCallerChatBrowserWorkspace(cwd, client)
+    if (chatOwn !== undefined) {
+      return chatOwn
+    }
+  }
+  return await getBrowserWorktreeSelector(flags, cwd, client)
+}
+
 /** Unscoped commands fall back to the tab a person is looking at, so remote callers and chat agents must name their target. */
 export async function getScopedBrowserWorktreeSelector(
   flags: Map<string, string | boolean>,
   cwd: string,
   client: RuntimeClient
 ): Promise<string | undefined> {
-  const worktree = await getBrowserWorktreeSelector(flags, cwd, client)
+  const worktree = await getBrowserTabsWorktreeSelector(flags, cwd, client)
   if (worktree !== undefined) {
     return worktree
   }
