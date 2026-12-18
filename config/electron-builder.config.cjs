@@ -128,8 +128,15 @@ const {
 } = require('./scripts/desktop-distribution/windows/windows-uninstaller-signing.cjs')
 const {
   buildElectronBuilderExtraMetadata,
-  isWindowsElectronBuilderTarget
+  isWindowsElectronBuilderTarget,
+  resolveWindowsSigningProvider
 } = require('./scripts/desktop-distribution/windows/windows-pe-short-version.cjs')
+const {
+  ORCA_CY_ARTIFACT_NAMES,
+  isLinuxElectronBuilderTarget,
+  orcaCyIdentity,
+  resolveOrcaCyReleaseVersion
+} = require('./scripts/fork-release/orca-cy-build-config.cjs')
 const {
   verifyWindowsInstallerArchive
 } = require('./scripts/desktop-distribution/windows/verify-windows-installer-archive.cjs')
@@ -177,16 +184,24 @@ const devChannelBuildVersion = isHourlyChannel
 const rootPackageVersion = JSON.parse(
   readFileSync(join(__dirname, '..', 'package.json'), 'utf8')
 ).version
+// Orca Cy releases build as `<package.json version>-cy.<N>`; only those take the fork's updates.
+const orcaCyReleaseVersion = resolveOrcaCyReleaseVersion(process.env, rootPackageVersion)
 const isWindowsBuild = isWindowsElectronBuilderTarget()
 const extraMetadata = buildElectronBuilderExtraMetadata({
-  versionOverride: devChannelBuildVersion ?? localBuildVersion,
+  versionOverride: devChannelBuildVersion ?? orcaCyReleaseVersion ?? localBuildVersion,
   packageVersion: rootPackageVersion,
   isWindowsBuild,
   windowsSigningProvider: process.env.ORCA_WINDOWS_SIGNING_PROVIDER
 })
 // Separate dev-channel repos: 24 hourly tags/day would evict stable/RC from the ten-entry release feed; isolate adhoc from hourly subscribers too.
 const devChannelRepo = isHourlyChannel ? 'orca-hourly' : isAdhocChannel ? 'orca-adhoc' : null
+// Windows keeps Orca's appId (NSIS GUID, AUMID); macOS uses Orca Cy's own (mac.appId).
 const appId = 'com.stablyai.orca'
+// Unsigned Orca Cy Windows releases omit publisherName, or installed copies would reject their updates.
+const skipsWindowsPublisherCheck =
+  isWinDevChannel ||
+  (orcaCyReleaseVersion !== undefined &&
+    resolveWindowsSigningProvider(process.env.ORCA_WINDOWS_SIGNING_PROVIDER) === 'unsigned')
 const featureWallResources = {
   from: 'resources/onboarding/feature-wall',
   to: 'onboarding/feature-wall'
@@ -339,13 +354,16 @@ const macUsageDescriptions = {
   NSBonjourServices: ['_http._tcp', '_https._tcp'],
   ...MACOS_FOLDER_USAGE_DESCRIPTIONS
 }
-// Developer ID team that signs every release-channel mac build.
-const ORCA_MAC_TEAM_ID = '6CX3WHS9HZ'
+// Developer ID team that signs every release-channel mac build (Orca Cy's own).
+const ORCA_MAC_TEAM_ID = orcaCyIdentity.macTeamId
 
 /** @type {import('electron-builder').Configuration} */
 module.exports = {
   appId,
-  productName: 'Orca',
+  // Linux keeps "Orca" so packages install to /opt/Orca; its desktop entry says Orca Cy.
+  productName: isLinuxElectronBuilderTarget() ? 'Orca' : orcaCyIdentity.productName,
+  // `-cy.N` must not become an update channel: every build reads latest*.yml.
+  detectUpdateChannel: false,
   protocols: [{ name: 'Orca', schemes: ['orca'] }],
   releaseInfo: createUpdateManifestReleaseInfo(),
   toolsets: { appimage: '1.0.3' },
@@ -623,7 +641,7 @@ module.exports = {
           `${context.packager.appInfo.productFilename}.app`,
           'Contents',
           'MacOS',
-          context.packager.appInfo.productFilename
+          orcaCyIdentity.macExecutableName
         ),
         context.packager.appInfo.id
       )
@@ -859,7 +877,10 @@ module.exports = {
       platform: context.electronPlatformName,
       arch: normalizeElectronArchitecture(context.arch),
       productFilename: context.packager.appInfo.productFilename,
-      executableName: context.packager.executableName
+      executableName:
+        context.electronPlatformName === 'darwin'
+          ? orcaCyIdentity.macExecutableName
+          : context.packager.executableName
     })
   },
   win: {
@@ -869,9 +890,9 @@ module.exports = {
     // Sign hook signs nothing: it relays transient NSIS uninstaller files to CI SignPath; unset relay env leaves local/dev builds inert.
     signtoolOptions: {
       sign: signWindowsUninstallerViaSignPath,
-      ...(isWinDevChannel ? {} : { publisherName: WINDOWS_RELEASE_PUBLISHER_NAMES })
+      ...(skipsWindowsPublisherCheck ? {} : { publisherName: WINDOWS_RELEASE_PUBLISHER_NAMES })
     },
-    ...(isWinDevChannel ? { verifyUpdateCodeSignature: false } : {}),
+    ...(skipsWindowsPublisherCheck ? { verifyUpdateCodeSignature: false } : {}),
     extraResources: [
       ...commonExtraResources,
       ...createPlatformRustHelperResources('win32'),
@@ -906,7 +927,9 @@ module.exports = {
     ]
   },
   nsis: {
-    artifactName: getWindowsInstallerArtifactName(),
+    artifactName: orcaCyReleaseVersion
+      ? ORCA_CY_ARTIFACT_NAMES.windows
+      : getWindowsInstallerArtifactName(),
     shortcutName: '${productName}',
     uninstallDisplayName: '${productName}',
     createDesktopShortcut: 'always',
@@ -915,6 +938,10 @@ module.exports = {
     include: resolve(__dirname, 'nsis', 'orca-installer-hooks.nsh')
   },
   mac: {
+    // Orca Cy is its own Mac app; Electron derives its helpers' ids from this one.
+    appId: orcaCyIdentity.macAppId,
+    // Release zips (the update payload) share the dmg's name pattern.
+    ...(orcaCyReleaseVersion ? { artifactName: ORCA_CY_ARTIFACT_NAMES.mac } : {}),
     // Alternate rank preserves Finder’s default; one entry per extension because app-builder globs the value as a string.
     fileAssociations: [
       ...MARKDOWN_FILE_EXTENSIONS.map((ext) => ({
@@ -953,7 +980,8 @@ module.exports = {
       '/Contents/MacOS/orca-(notification-status|keyboard-layout|process-footprint|socket-owner|provider-exec)$',
       ...macTerminalHostSignIgnore
     ],
-    extendInfo: macUsageDescriptions,
+    // `Orca Cy.app` keeps its `Orca` executable (applied after electron-builder's own keys).
+    extendInfo: { ...macUsageDescriptions, CFBundleExecutable: orcaCyIdentity.macExecutableName },
     // Local macOS builds need no release credentials; hardening/notarization stay on explicit release paths.
     hardenedRuntime: isMacRelease,
     // Dev notarization preserves TCC identifier/team identity across cdhash changes; unticketed hourly updates otherwise lose folder grants with EPERM and no prompt.
@@ -1019,7 +1047,7 @@ module.exports = {
   // silently downgrading to ad-hoc artifacts that look shippable in CI logs.
   forceCodeSigning: isMacRelease,
   dmg: {
-    artifactName: 'orca-macos-${arch}.${ext}',
+    artifactName: orcaCyReleaseVersion ? ORCA_CY_ARTIFACT_NAMES.mac : 'orca-macos-${arch}.${ext}',
     // LZFSE (macOS 10.11+, app requires 13.4+) is smaller and faster to mount than UDZO.
     format: 'ULFO'
   },
@@ -1035,6 +1063,7 @@ module.exports = {
     icon: 'resources/build/icon.icns',
     desktop: {
       entry: {
+        Name: orcaCyIdentity.productName,
         // Why: without GenericName/Keywords, searches like "coding" or "agent" miss Orca,
         // and the bare name collides with the GNOME screen reader.
         GenericName: 'IDE',
@@ -1077,11 +1106,17 @@ module.exports = {
     category: 'Development;IDE'
   },
   appImage: {
-    artifactName: isLinuxArm64Release ? 'orca-linux-arm64.${ext}' : 'orca-linux.${ext}'
+    artifactName: orcaCyReleaseVersion
+      ? ORCA_CY_ARTIFACT_NAMES.appImage
+      : isLinuxArm64Release
+        ? 'orca-linux-arm64.${ext}'
+        : 'orca-linux.${ext}'
   },
   deb: {
     packageName: 'orca-ide',
-    artifactName: 'orca-ide_${version}_${arch}.${ext}',
+    artifactName: orcaCyReleaseVersion
+      ? ORCA_CY_ARTIFACT_NAMES.linuxPackage
+      : 'orca-ide_${version}_${arch}.${ext}',
     // Headless Chromium still needs display service; orca serve starts packaged Xvfb when available (ensure-virtual-display.ts).
     depends: [
       ...debElectronRuntimeDependencies,
@@ -1101,7 +1136,9 @@ module.exports = {
   },
   rpm: {
     packageName: 'orca-ide',
-    artifactName: 'orca-ide-${version}.${arch}.${ext}',
+    artifactName: orcaCyReleaseVersion
+      ? ORCA_CY_ARTIFACT_NAMES.linuxPackage
+      : 'orca-ide-${version}.${arch}.${ext}',
     // Why: see deb depends. RPM distros ship Xvfb as xorg-x11-server-Xvfb (there
     // is no `xvfb` package), so the name differs from the deb here.
     depends: [
@@ -1130,8 +1167,8 @@ module.exports = {
   npmRebuild: true,
   publish: {
     provider: 'github',
-    owner: 'stablyai',
-    repo: devChannelRepo ?? 'orca',
+    owner: orcaCyIdentity.releaseRepoOwner,
+    repo: devChannelRepo ?? orcaCyIdentity.releaseRepoName,
     // Keep main-repo releases draft until release-cut verifies all assets; early --publish always would expose missing Windows installers.
     releaseType: devChannelRepo ? 'prerelease' : 'draft',
     ...getWindowsUpdateChannelPublishOptions()

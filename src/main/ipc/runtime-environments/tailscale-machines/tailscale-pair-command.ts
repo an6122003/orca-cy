@@ -1,3 +1,4 @@
+import { ORCA_CY_PRODUCT_NAME } from '../../../../shared/fork/orca-cy-identity'
 import { isTailnetIPv4Address } from '../../../../shared/network/tailnet-address'
 import type {
   TailscaleMachineOs,
@@ -42,7 +43,7 @@ export function remotePairCommand(
       // Win32-OpenSSH runs commands through cmd.exe by default.
       return `"%LOCALAPPDATA%\\Programs\\orca\\resources\\bin\\orca.exe" ${pair} || orca ${pair}`
     case 'macOS':
-      return `sh -lc '/Applications/Orca.app/Contents/Resources/bin/orca ${pair} || orca ${pair}'`
+      return `sh -lc '"/Applications/${ORCA_CY_PRODUCT_NAME}.app/Contents/Resources/bin/orca" ${pair} || orca ${pair}'`
   }
 }
 
