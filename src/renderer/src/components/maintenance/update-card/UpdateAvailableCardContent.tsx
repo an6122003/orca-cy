@@ -1,3 +1,4 @@
+import { ORCA_CY_PRODUCT_NAME } from '../../../../../shared/fork/orca-cy-identity'
 import type { ChangelogData } from '../../../../../shared/updater/update-status-types'
 import { Button } from '../../ui/button'
 import { NoticeCloseButton } from '../../ui/notice-close-button'
@@ -138,8 +139,9 @@ export function UpdateAvailableSimpleContent({
         {t('auto.components.UpdateCard.9abc59f814', 'Update Available')}
       </h3>
       <p className="text-sm text-muted-foreground">
-        {t('auto.components.UpdateCard.05ad78a6d1', 'Orca v{{value0}} is ready.', {
-          value0: version
+        {t('updates.appVersionReady', '{{appName}} v{{version}} is ready.', {
+          appName: ORCA_CY_PRODUCT_NAME,
+          version
         })}
       </p>
       {externallyManaged ? (
