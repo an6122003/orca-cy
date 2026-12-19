@@ -15,6 +15,7 @@ import {
   ACTION_PILL_ACCESS_DECLINE,
   ACTION_PILL_ACCESS_GRANT,
   type ActionPillAnswer,
+  type ActionPillAnswerResult,
   type ActionPillPrompt
 } from '../../shared/action-pill/action-pill-types'
 import type { ActionPillRpc } from './action-pill-rpc'
@@ -57,12 +58,27 @@ export function accessDecision(
   return answer.choiceId === ACTION_PILL_ACCESS_GRANT && grant !== 'full' ? 'granted' : null
 }
 
-/** An expired request is closed anyway, as Orca's own answer counts it. */
-function decided(result: unknown): boolean {
+/** A request that no longer waits (answered, expired) is closed anyway, as Orca's own answer counts it. */
+function decided(result: unknown): ActionPillAnswerResult {
   if (!result || typeof result !== 'object' || !('ok' in result)) {
-    return false
+    return { ok: false }
   }
-  return result.ok === true || ('error' in result && result.error === 'expired')
+  if (result.ok === true) {
+    return { ok: true }
+  }
+  return 'error' in result && result.error === 'expired' ? { ok: true, gone: true } : { ok: false }
+}
+
+async function decide(
+  rpc: ActionPillRpc,
+  request: ConnectorAccessRequest,
+  decision: BotAccessDecision
+): Promise<ActionPillAnswerResult> {
+  const response = await rpc('bots.access.decide', {
+    requestId: request.requestId,
+    decision
+  }).catch(() => null)
+  return response?.ok === true ? decided(response.result) : { ok: false }
 }
 
 export async function answerAccessRequest(
@@ -70,14 +86,15 @@ export async function answerAccessRequest(
   request: ConnectorAccessRequest,
   grant: AccessGrantKind,
   answer: ActionPillAnswer
-): Promise<boolean> {
+): Promise<ActionPillAnswerResult> {
   const decision = accessDecision(request, grant, answer)
-  if (!decision) {
-    return false
-  }
-  const response = await rpc('bots.access.decide', {
-    requestId: request.requestId,
-    decision
-  }).catch(() => null)
-  return response?.ok === true && decided(response.result)
+  return decision ? decide(rpc, request, decision) : { ok: false }
+}
+
+/** The request's Decline, from the list as from its prompt. */
+export function declineAccessRequest(
+  rpc: ActionPillRpc,
+  request: ConnectorAccessRequest
+): Promise<ActionPillAnswerResult> {
+  return decide(rpc, request, 'declined')
 }

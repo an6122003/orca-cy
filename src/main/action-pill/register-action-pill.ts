@@ -15,6 +15,7 @@ const ACTION_PILL_IPC_CHANNELS: readonly string[] = [
   'actionPill:list',
   'actionPill:detail',
   'actionPill:answer',
+  'actionPill:dismiss',
   'actionPill:open',
   'actionPill:dragStart',
   'actionPill:dragMove',
@@ -31,6 +32,7 @@ async function startActionPill(
     { ActionPillWindow },
     { actionPillPositionFile },
     { actionPillRpc },
+    { ActionPillDismissals, actionPillDismissalFile },
     registry,
     environments
   ] = await Promise.all([
@@ -38,6 +40,7 @@ async function startActionPill(
     import('./action-pill-window'),
     import('./action-pill-position-store'),
     import('./action-pill-rpc'),
+    import('./action-pill-dismissals'),
     import('../native-chat/agent-session-wire/host/structured-agent-session-registry'),
     import('../../shared/remote-runtime/host-store/runtime-environment-store')
   ])
@@ -50,7 +53,8 @@ async function startActionPill(
       sshTargets: store.getSshTargets(),
       environments: await environments.listEnvironments(userDataPath),
       overrides: getHostDisplayLabelOverrides(store.getSettings())
-    })
+    }),
+    dismissals: new ActionPillDismissals(actionPillDismissalFile(userDataPath))
   })
   controller.start()
   return controller

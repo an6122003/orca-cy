@@ -8,10 +8,12 @@ import {
 import type { ConnectorAccessRequest } from '../../shared/connector-bot-access-contract'
 import type {
   ActionPillBotFace,
+  ActionPillDismissKind,
   ActionPillItem,
   ActionPillWho
 } from '../../shared/action-pill/action-pill-types'
 import type { BotNeedsYouItem } from './action-pill-bot-items'
+import type { ActionPillLiveness, ActionPillPaneJudgement } from './action-pill-liveness'
 
 export type ActionPillBot = {
   id: string
@@ -37,6 +39,29 @@ export type ActionPillAgentEntry = {
   paneKey: string
   title: string
   since: number
+  liveness: Exclude<ActionPillLiveness, 'expired'>
+  dismiss: ActionPillDismissKind
+  /** Changes whenever the pane's wait does, so a hide lasts only until then. */
+  revision: string
+}
+
+type NeedsYouVerdict = Extract<AgentListVerdict, { listed: true }>
+
+/** What the pill checks before it counts a pane or bot: whether the wait still stands, and whether
+ *  the person hid it on this computer. */
+export type ActionPillFilter = {
+  judge: (paneKey: string) => ActionPillPaneJudgement
+  hidden: (key: string, revision: string) => boolean
+}
+
+/** A pane's hide holds until its row changes status or has news. */
+export function paneRevision(verdict: Pick<NeedsYouVerdict, 'status' | 'sortAt'>): string {
+  return `${verdict.status}:${verdict.sortAt}`
+}
+
+/** A bot counted as a whole holds its hide until its count changes. */
+export function botGroupRevision(count: number): string {
+  return String(count)
 }
 
 export type ActionPillEntry =
@@ -52,21 +77,40 @@ export type ActionPillDescribe = {
   agent(entry: ActionPillAgentEntry): { who: ActionPillWho; place?: string; host?: string }
 }
 
-type NeedsYouVerdict = Extract<AgentListVerdict, { listed: true }>
-
+/** The Needs you panes still waiting and not hidden, the most pressing first. */
 function needsYouPanes(
-  verdicts: ActionPillSources['verdicts']
-): [paneKey: string, verdict: NeedsYouVerdict][] {
-  const panes: [string, NeedsYouVerdict][] = []
+  verdicts: ActionPillSources['verdicts'],
+  filter: ActionPillFilter
+): ActionPillAgentEntry[] {
+  const panes: [ActionPillAgentEntry, NeedsYouVerdict][] = []
   for (const [paneKey, verdict] of Object.entries(verdicts ?? {})) {
-    if (verdict.listed && agentListStatusNeedsYou(verdict.status)) {
-      panes.push([paneKey, verdict])
+    if (!verdict.listed || !agentListStatusNeedsYou(verdict.status)) {
+      continue
     }
+    const id = `agent:${paneKey}`
+    const revision = paneRevision(verdict)
+    const { liveness, dismiss } = filter.judge(paneKey)
+    if (liveness === 'expired' || filter.hidden(id, revision)) {
+      continue
+    }
+    const entry: ActionPillAgentEntry = {
+      kind: 'agent',
+      id,
+      paneKey,
+      title: verdict.title,
+      since: verdict.sortAt,
+      liveness,
+      dismiss,
+      revision
+    }
+    panes.push([entry, verdict])
   }
-  return panes.sort(
-    ([, a], [, b]) =>
-      AGENT_LIST_STATUS_RANK[a.status] - AGENT_LIST_STATUS_RANK[b.status] || b.sortAt - a.sortAt
-  )
+  return panes
+    .sort(
+      ([, a], [, b]) =>
+        AGENT_LIST_STATUS_RANK[a.status] - AGENT_LIST_STATUS_RANK[b.status] || b.sortAt - a.sortAt
+    )
+    .map(([entry]) => entry)
 }
 
 /** Only bots this host still has: a count for a removed bot opens nothing. */
@@ -78,28 +122,33 @@ export function waitingBots(sources: ActionPillSources): [ActionPillBot, number]
 }
 
 /** How many things wait, as the collapsed pill says it; the access count is the watch's cached one. */
-export function countActionPillItems(sources: ActionPillSources, accessCount: number): number {
-  const bots = waitingBots(sources).reduce((total, [, count]) => total + count, 0)
-  return needsYouPanes(sources.verdicts).length + bots + Math.max(0, accessCount)
+export function countActionPillItems(
+  sources: ActionPillSources,
+  accessCount: number,
+  filter: ActionPillFilter
+): number {
+  const bots = waitingBots(sources).reduce(
+    (total, [bot, count]) =>
+      total + (filter.hidden(`bot:${bot.id}`, botGroupRevision(count)) ? 0 : count),
+    0
+  )
+  return needsYouPanes(sources.verdicts, filter).length + bots + Math.max(0, accessCount)
 }
 
 export function listActionPillEntries(
   sources: ActionPillSources,
   accessRequests: readonly ActionPillAccessRequest[],
-  botItems: ReadonlyMap<string, readonly BotNeedsYouItem[] | null>
+  botItems: ReadonlyMap<string, readonly BotNeedsYouItem[] | null>,
+  filter: ActionPillFilter
 ): ActionPillEntry[] {
-  const agents = needsYouPanes(sources.verdicts).map(([paneKey, verdict]): ActionPillEntry => ({
-    kind: 'agent',
-    id: `agent:${paneKey}`,
-    paneKey,
-    title: verdict.title,
-    since: verdict.sortAt
-  }))
+  const agents = needsYouPanes(sources.verdicts, filter)
   const bots = waitingBots(sources).flatMap(([bot, count]): ActionPillEntry[] => {
     const items = botItems.get(bot.id)
-    return items?.length
-      ? items.map((item) => ({ kind: 'bot', id: `bot:${bot.id}:${item.uid}`, bot, item }))
-      : [{ kind: 'bot-group', id: `bot:${bot.id}`, bot, count }]
+    if (items?.length) {
+      return items.map((item) => ({ kind: 'bot', id: `bot:${bot.id}:${item.uid}`, bot, item }))
+    }
+    const id = `bot:${bot.id}`
+    return filter.hidden(id, botGroupRevision(count)) ? [] : [{ kind: 'bot-group', id, bot, count }]
   })
   const access = accessRequests.flatMap((entry): ActionPillEntry[] => {
     const bot = sources.bots.find((candidate) => candidate.id === entry.request.botId)
@@ -122,7 +171,9 @@ export function actionPillItemOf(
         kind: 'agent',
         title: entry.title,
         ...describe.agent(entry),
-        ...(entry.since > 0 ? { since: entry.since } : {})
+        ...(entry.since > 0 ? { since: entry.since } : {}),
+        dismiss: entry.dismiss,
+        ...(entry.liveness === 'unverified' ? { expired: true } : {})
       }
     case 'bot':
       return {
@@ -132,7 +183,8 @@ export function actionPillItemOf(
         who: { kind: 'bot', bot: describe.face(entry.bot) },
         context: entry.item.label,
         ...(entry.item.chatTitle ? { place: entry.item.chatTitle } : {}),
-        since: entry.item.since
+        since: entry.item.since,
+        dismiss: 'cancel-item'
       }
     case 'bot-group':
       return {
@@ -140,7 +192,8 @@ export function actionPillItemOf(
         kind: 'bot',
         title: entry.bot.name,
         who: { kind: 'bot', bot: describe.face(entry.bot) },
-        count: entry.count
+        count: entry.count,
+        dismiss: 'dismiss'
       }
     case 'access':
       return {
@@ -149,7 +202,8 @@ export function actionPillItemOf(
         title: entry.access.person,
         who: { kind: 'bot', bot: describe.face(entry.bot) },
         context: entry.bot.name,
-        since: entry.access.request.createdAt
+        since: entry.access.request.createdAt,
+        dismiss: 'decline'
       }
   }
 }

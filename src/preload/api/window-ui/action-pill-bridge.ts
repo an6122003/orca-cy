@@ -18,6 +18,7 @@ export const actionPillApi: ActionPillApi = {
   list: () => ipcRenderer.invoke('actionPill:list'),
   detail: (id) => ipcRenderer.invoke('actionPill:detail', id),
   answer: (answer) => ipcRenderer.invoke('actionPill:answer', answer),
+  dismiss: (request) => ipcRenderer.invoke('actionPill:dismiss', request),
   open: (id) => ipcRenderer.invoke('actionPill:open', id),
   dragStart: () => ipcRenderer.invoke('actionPill:dragStart'),
   dragMove: (dx, dy) => ipcRenderer.invoke('actionPill:dragMove', dx, dy),

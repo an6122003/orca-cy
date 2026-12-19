@@ -2,6 +2,7 @@ import type {
   ActionPillAnswer,
   ActionPillAnswerResult,
   ActionPillDetail,
+  ActionPillDismissRequest,
   ActionPillItem,
   ActionPillShape,
   ActionPillState
@@ -16,6 +17,8 @@ export type ActionPillApi = {
   list: () => Promise<ActionPillItem[]>
   detail: (id: string) => Promise<ActionPillDetail | null>
   answer: (answer: ActionPillAnswer) => Promise<ActionPillAnswerResult>
+  /** Leaves an item without answering it: Orca's own Cancel, Skip or Decline, else a hide here. */
+  dismiss: (request: ActionPillDismissRequest) => Promise<ActionPillAnswerResult>
   open: (id: string) => Promise<void>
   dragStart: () => Promise<void>
   dragMove: (dx: number, dy: number) => Promise<void>

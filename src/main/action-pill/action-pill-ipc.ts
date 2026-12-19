@@ -11,11 +11,13 @@ import type {
 import {
   isActionPillItemId,
   readActionPillAnswer,
+  readActionPillDismiss,
   readActionPillShape
 } from '../../shared/action-pill/action-pill-answer-wire'
 import type { ActionPillController } from './action-pill-controller'
 
 const HIDDEN: ActionPillState = { count: 0, expanded: false, layout: null }
+const REFUSED: ActionPillAnswerResult = { ok: false }
 // Bounds one drag step; a pill is never moved farther than any display is wide.
 const MAX_DRAG_DELTA = 100_000
 
@@ -53,7 +55,12 @@ export function registerActionPillIpc(
   ipc.handle('actionPill:answer', async (event, raw: unknown): Promise<ActionPillAnswerResult> => {
     const controller = await pill(event)
     const answer = readActionPillAnswer(raw)
-    return { ok: controller && answer ? await controller.answer(answer) : false }
+    return controller && answer ? await controller.answer(answer) : REFUSED
+  })
+  ipc.handle('actionPill:dismiss', async (event, raw: unknown): Promise<ActionPillAnswerResult> => {
+    const controller = await pill(event)
+    const request = readActionPillDismiss(raw)
+    return controller && request ? await controller.dismiss(request) : REFUSED
   })
   ipc.handle('actionPill:open', async (event, id: unknown): Promise<void> => {
     const controller = await pill(event)

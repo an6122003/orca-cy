@@ -1,10 +1,16 @@
-// A bot's Needs you items, read from its items store as the Items panel reads them, and the person's
-// answer posted with bots.items.owner.comment, the call Orca's item view makes.
+// A bot's Needs you items, read from its items store as the Items panel reads them; the person's
+// answer posted with bots.items.owner.comment, the call Orca's item view makes, and the item row's
+// Cancel made with bots.items.owner.status.
 import { randomUUID } from 'node:crypto'
 import { botItemQuestionShape } from '../../shared/bots/bot-item-ask'
 import { botItemWaitingAsk } from '../../shared/bots/bot-item-question-answers'
+import { botItemStatusFields } from '../../shared/bots/bot-item-status-fields'
 import { formatBotItemNumber, type BotItem } from '../../shared/bots/bot-items'
-import type { ActionPillAnswer, ActionPillDetail } from '../../shared/action-pill/action-pill-types'
+import type {
+  ActionPillAnswer,
+  ActionPillAnswerResult,
+  ActionPillDetail
+} from '../../shared/action-pill/action-pill-types'
 import type { OrcaRuntimeService } from '../runtime/orca-runtime'
 import { botItemAnswerText, botItemPrompt, type BotItemAskView } from './action-pill-bot-item-view'
 import type { ActionPillRpc } from './action-pill-rpc'
@@ -13,6 +19,9 @@ export type ActionPillBotItems = Pick<
   OrcaRuntimeService['botItems'],
   'needsYouCounts' | 'existingStore' | 'views' | 'eventsBefore' | 'chatTitleOf'
 >
+
+/** What finding one item and closing it read. */
+export type ActionPillBotItemReader = Pick<ActionPillBotItems, 'existingStore' | 'views'>
 
 /** One Needs you item, as the pill's list names it. */
 export type BotNeedsYouItem = {
@@ -62,7 +71,7 @@ export async function listBotNeedsYouItems(
 }
 
 async function readItem(
-  botItems: ActionPillBotItems,
+  botItems: ActionPillBotItemReader,
   botId: string,
   uid: string
 ): Promise<BotItem | null> {
@@ -115,6 +124,28 @@ export async function readBotItemDetail(
   }
 }
 
+const REFUSED: ActionPillAnswerResult = { ok: false }
+
+/** After a refusal: an item that no longer needs the person is done all the same; one asking
+ *  something else now is read again. */
+async function settleRefusal(
+  botItems: ActionPillBotItems,
+  botId: string,
+  uid: string,
+  askId: string
+): Promise<ActionPillAnswerResult> {
+  try {
+    const item = await readItem(botItems, botId, uid)
+    const ask = item ? await waitingAsk(botItems, item) : null
+    if (!item) {
+      return { ok: true, gone: true }
+    }
+    return ask?.askId === askId ? REFUSED : { ok: false, changed: true }
+  } catch {
+    return REFUSED
+  }
+}
+
 /** Posts the answer as Orca's item view does, naming the ask so one asked since refuses it. */
 export async function answerBotItem(
   botItems: ActionPillBotItems,
@@ -122,13 +153,15 @@ export async function answerBotItem(
   botId: string,
   uid: string,
   answer: ActionPillAnswer
-): Promise<boolean> {
+): Promise<ActionPillAnswerResult> {
   try {
     const item = await readItem(botItems, botId, uid)
     const ask = item ? await waitingAsk(botItems, item) : null
-    const text = ask ? botItemAnswerText(ask, answer) : null
+    const text = ask && ask.askId === answer.key ? botItemAnswerText(ask, answer) : null
     if (!ask || !text) {
-      return false
+      return item && ask?.askId === answer.key
+        ? REFUSED
+        : await settleRefusal(botItems, botId, uid, answer.key)
     }
     const result = await rpc('bots.items.owner.comment', {
       botId,
@@ -137,8 +170,34 @@ export async function answerBotItem(
       requestId: randomUUID(),
       questionId: ask.askId
     })
-    return result.ok
+    return result.ok ? { ok: true } : await settleRefusal(botItems, botId, uid, answer.key)
   } catch {
-    return false
+    return REFUSED
+  }
+}
+
+/** The item row's Cancel: the item closes as canceled and its bot hears so, as from Orca's list. */
+export async function cancelBotItem(
+  botItems: ActionPillBotItemReader,
+  rpc: ActionPillRpc,
+  botId: string,
+  uid: string
+): Promise<ActionPillAnswerResult> {
+  try {
+    if (!(await readItem(botItems, botId, uid))) {
+      return { ok: true, gone: true }
+    }
+    // This host takes a cancel without a reason; the pill offers no place to write one.
+    const result = await rpc('bots.items.owner.status', {
+      botId,
+      items: [uid],
+      ...botItemStatusFields('canceled', undefined, true)
+    })
+    if (result.ok) {
+      return { ok: true }
+    }
+    return (await readItem(botItems, botId, uid)) ? REFUSED : { ok: true, gone: true }
+  } catch {
+    return REFUSED
   }
 }

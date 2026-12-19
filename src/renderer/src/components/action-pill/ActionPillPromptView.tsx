@@ -155,7 +155,13 @@ function AccessPrompt({
 }
 
 /** A prompt only Orca's own view can answer: what is known of it. */
-export function OpenOnly({ text }: { text?: string }): React.JSX.Element {
+export function OpenOnly({
+  text,
+  expired
+}: {
+  text?: string
+  expired: boolean
+}): React.JSX.Element {
   const t = useTranslate()
   return (
     <div className="orca-action-pill-rise flex flex-col gap-2">
@@ -165,7 +171,12 @@ export function OpenOnly({ text }: { text?: string }): React.JSX.Element {
         </pre>
       ) : null}
       <p className="text-muted-foreground">
-        {t('actionPill.openOnly', 'Answer this one in Orca.')}
+        {expired
+          ? t(
+              'actionPill.expired.text',
+              "Orca can't tell whether this still waits. Clear it, or open it in Orca to check."
+            )
+          : t('actionPill.openOnly', 'Answer this one in Orca.')}
       </p>
     </div>
   )

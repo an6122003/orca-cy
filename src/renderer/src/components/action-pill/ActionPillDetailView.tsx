@@ -11,11 +11,13 @@ import type {
 } from '../../../../shared/action-pill/action-pill-types'
 import { shake } from './action-pill-feedback'
 import { isBusy, type SendState } from './ActionPillChoices'
+import { DISMISS_TARGET, DetailDismissButton } from './ActionPillDismiss'
 import { OpenOnly, PromptView, type PromptAnswer } from './ActionPillPromptView'
 import { WaitTime, WhoFace, itemTitle, whoParts } from './ActionPillWho'
 
 // Long enough to read "Sent" before the item slides away.
 const SENT_HOLD_MS = 650
+const FAILED: ActionPillAnswerResult = { ok: false }
 
 type DetailViewProps = {
   api: ActionPillApi
@@ -63,6 +65,19 @@ export function ActionPillDetailView({
     return () => clearTimeout(timer)
   }, [send.status])
 
+  /** A prompt that had already closed is done all the same; one that changed is read again. */
+  const settle = (target: string, result: ActionPillAnswerResult): void => {
+    if (result.ok) {
+      setSend({ status: 'sent', target, ...(result.gone ? { gone: true } : {}) })
+      return
+    }
+    setSend({ status: result.changed ? 'changed' : 'failed', target })
+    if (!result.changed) {
+      shake(promptRef.current)
+    }
+    setReads((count) => count + 1)
+  }
+
   const answer = async (
     prompt: ActionPillPrompt,
     target: string,
@@ -72,16 +87,18 @@ export function ActionPillDetailView({
       return
     }
     setSend({ status: 'sending', target })
-    const failed: ActionPillAnswerResult = { ok: false }
-    const result = await api.answer({ id: item.id, key: prompt.key, ...body }).catch(() => failed)
-    if (result.ok) {
-      setSend({ status: 'sent', target })
+    const result = await api.answer({ id: item.id, key: prompt.key, ...body }).catch(() => FAILED)
+    settle(target, result)
+  }
+
+  const dismiss = async (): Promise<void> => {
+    if (isBusy(send)) {
       return
     }
-    setSend({ status: 'failed' })
-    shake(promptRef.current)
-    // Most likely it moved on, or was answered elsewhere: read what waits now.
-    setReads((count) => count + 1)
+    setSend({ status: 'sending', target: DISMISS_TARGET })
+    const key = detail?.kind === 'prompt' ? detail.prompt.key : undefined
+    const result = await api.dismiss({ id: item.id, ...(key ? { key } : {}) }).catch(() => FAILED)
+    settle(DISMISS_TARGET, result)
   }
 
   const parts = whoParts(t, item)
@@ -109,24 +126,40 @@ export function ActionPillDetailView({
             />
           </div>
         ) : (
-          <OpenOnly text={detail.text} />
+          <OpenOnly text={detail.text} expired={detail.expired === true} />
         )}
       </div>
       {send.status === 'failed' ? (
         <p role="alert" className="orca-action-pill-rise text-xs text-destructive">
-          {t('actionPill.answerFailed', 'That did not go through. The prompt may have changed.')}
+          {send.target === DISMISS_TARGET
+            ? t(
+                'actionPill.dismissFailed',
+                'That did not go through. Try again, or open it in Orca.'
+              )
+            : t('actionPill.answerFailed', 'That did not go through. The prompt may have changed.')}
         </p>
       ) : null}
-      <Button
-        variant="link-muted"
-        size="xs"
-        className="-ml-2 self-start"
-        disabled={isBusy(send)}
-        onClick={() => void api.open(item.id)}
-      >
-        <ExternalLink />
-        {t('actionPill.openInOrca', 'Open in Orca')}
-      </Button>
+      {send.status === 'changed' ? (
+        <p role="status" className="orca-action-pill-rise text-xs text-muted-foreground">
+          {t('actionPill.changed', 'This changed while it was open. Here it is now.')}
+        </p>
+      ) : null}
+      <div className="flex items-center justify-between gap-2">
+        <Button
+          variant="link-muted"
+          size="xs"
+          className="-ml-2"
+          disabled={isBusy(send)}
+          onClick={() => void api.open(item.id)}
+        >
+          <ExternalLink />
+          {t('actionPill.openInOrca', 'Open in Orca')}
+        </Button>
+        {/* An access request's prompt already has its Decline. */}
+        {detail?.kind === 'prompt' && detail.prompt.kind === 'access' ? null : (
+          <DetailDismissButton kind={item.dismiss} send={send} onPress={() => void dismiss()} />
+        )}
+      </div>
     </div>
   )
 }

@@ -2,6 +2,7 @@
 // field because the renderer is not trusted to send the shapes it was given.
 import type {
   ActionPillAnswer,
+  ActionPillDismissRequest,
   ActionPillQuestionAnswer,
   ActionPillShape
 } from './action-pill-types'
@@ -70,6 +71,18 @@ export function readActionPillAnswer(value: unknown): ActionPillAnswer | null {
   return read.length === answers.length && questionIds.size === read.length
     ? { id, key, kind, answers: read }
     : null
+}
+
+export function readActionPillDismiss(value: unknown): ActionPillDismissRequest | null {
+  if (!value || typeof value !== 'object') {
+    return null
+  }
+  const id = 'id' in value ? value.id : undefined
+  const key = 'key' in value ? value.key : undefined
+  if (!isActionPillItemId(id) || (key !== undefined && !isBoundedString(key, MAX_ID_LENGTH))) {
+    return null
+  }
+  return { id, ...(key !== undefined ? { key } : {}) }
 }
 
 function isExtent(value: unknown): value is number {

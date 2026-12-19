@@ -34,6 +34,7 @@ export function ActionPillPanel({
   const [page, setPage] = useState<Page>({ item: null, direction: null })
   const [answered, setAnswered] = useState<ReadonlySet<string>>(() => new Set())
   const [leaving, setLeaving] = useState<{ item: ActionPillItem; index: number } | null>(null)
+  const [reads, setReads] = useState(0)
   const pageRef = useRef<HTMLDivElement>(null)
   const ghostRef = useRef<HTMLDivElement>(null)
   const listedOnce = useRef(false)
@@ -63,7 +64,7 @@ export function ActionPillPanel({
     return () => {
       disposed = true
     }
-  }, [api, count])
+  }, [api, count, reads])
 
   useEffect(() => {
     const timers = hideTimers.current
@@ -78,7 +79,8 @@ export function ActionPillPanel({
     setPage({ item, direction })
   }
 
-  const onAnswered = (item: ActionPillItem): void => {
+  /** Answered or dismissed: it leaves the list, and the pill folds when it was the last. */
+  const finish = (item: ActionPillItem, from: 'list' | 'detail'): void => {
     const timer = setTimeout(() => {
       hideTimers.current.delete(timer)
       setAnswered((current) => without(current, item.id))
@@ -91,7 +93,9 @@ export function ActionPillPanel({
       return
     }
     setLeaving(index === -1 ? null : { item, index })
-    go(null, 'back')
+    if (from === 'detail') {
+      go(null, 'back')
+    }
   }
 
   const title =
@@ -136,13 +140,20 @@ export function ActionPillPanel({
           )}
         >
           {page.item ? (
-            <ActionPillDetailView api={api} item={page.item} onAnswered={onAnswered} />
+            <ActionPillDetailView
+              api={api}
+              item={page.item}
+              onAnswered={(item) => finish(item, 'detail')}
+            />
           ) : (
             <ActionPillList
               rows={rows}
               leavingId={leaving?.item.id ?? null}
               onLeft={() => setLeaving(null)}
               onPick={(item) => go(item, 'forward')}
+              onDismiss={(item) => api.dismiss({ id: item.id })}
+              onDismissed={(item) => finish(item, 'list')}
+              onKept={() => setReads((current) => current + 1)}
             />
           )}
         </div>

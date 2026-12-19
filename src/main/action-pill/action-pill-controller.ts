@@ -1,10 +1,13 @@
 // Runs the pill while its setting is on: counts what waits, shows the pill, and serves the details
-// only after the person opens it. Answers go through the same calls Orca's own cards make.
+// only after the person opens it. Answers and dismissals go through the same calls Orca's own cards
+// make; a wait that is provably over is never counted.
 import { chatPaneKeySessionId } from '../../shared/agent-session/view/chat-pane-address'
 import { grantAccessRequest } from '../../shared/bots/bot-access-request'
 import type {
   ActionPillAnswer,
+  ActionPillAnswerResult,
   ActionPillDetail,
+  ActionPillDismissRequest,
   ActionPillItem,
   ActionPillShape,
   ActionPillState
@@ -16,8 +19,10 @@ import {
   countActionPillItems,
   listActionPillEntries,
   waitingBots,
+  type ActionPillAgentEntry,
   type ActionPillBot,
-  type ActionPillEntry
+  type ActionPillEntry,
+  type ActionPillFilter
 } from './action-pill-items'
 import {
   answerActionPillChatPrompt,
@@ -36,6 +41,9 @@ import {
   actionPillDescribe,
   type ActionPillHostNames
 } from './action-pill-describe'
+import { dismissActionPillEntry } from './action-pill-dismiss'
+import type { ActionPillDismissals } from './action-pill-dismissals'
+import { judgePane } from './action-pill-liveness'
 import { openActionPillEntryInOrca, paneStatusText } from './action-pill-routes'
 import type { ActionPillRpc } from './action-pill-rpc'
 import { ActionPillSourceWatch, type ActionPillRuntime } from './action-pill-sources'
@@ -48,9 +56,11 @@ export type ActionPillControllerDeps = {
   chat: () => ActionPillChat | null
   rpc: ActionPillRpc
   hostNames: () => Promise<ActionPillHostNames>
+  dismissals: ActionPillDismissals
 }
 
 const NO_HOST_NAMES: ActionPillHostNames = { sshTargets: [], environments: [] }
+const REFUSED: ActionPillAnswerResult = { ok: false }
 
 type AccessEntry = Extract<ActionPillEntry, { kind: 'access' }>
 
@@ -58,6 +68,7 @@ export class ActionPillController {
   private stopWatch: (() => void) | null = null
   private entries = new Map<string, ActionPillEntry>()
   private presentQueued = false
+  private dismissalsLoaded = false
   private readonly sources: ActionPillSourceWatch
   private readonly pictures: ActionPillBotPictures
 
@@ -72,7 +83,15 @@ export class ActionPillController {
 
   start(): void {
     this.stopWatch ??= this.sources.start()
-    this.queuePresent()
+    if (this.dismissalsLoaded) {
+      this.queuePresent()
+      return
+    }
+    // Why wait: a count taken before the saved hides load would flash items the person hid.
+    void this.deps.dismissals.load().then(() => {
+      this.dismissalsLoaded = true
+      this.queuePresent()
+    })
   }
 
   stop(): void {
@@ -124,7 +143,7 @@ export class ActionPillController {
       this.deps.hostNames().catch(() => NO_HOST_NAMES),
       this.pictures.load(sources.bots)
     ])
-    const entries = listActionPillEntries(sources, access, botItems)
+    const entries = listActionPillEntries(sources, access, botItems, this.filter())
     this.entries = new Map(entries.map((entry) => [entry.id, entry]))
     const describe = actionPillDescribe(this.pictures, {
       chat: this.deps.chat(),
@@ -140,15 +159,8 @@ export class ActionPillController {
     switch (entry?.kind) {
       case undefined:
         return null
-      case 'agent': {
-        const sessionId = chatPaneKeySessionId(entry.paneKey)
-        const prompt = sessionId
-          ? await readActionPillChatPrompt(this.deps.chat(), sessionId)
-          : null
-        return prompt
-          ? { kind: 'prompt', prompt }
-          : { kind: 'open-only', text: paneStatusText(this.rows(), entry.paneKey) }
-      }
+      case 'agent':
+        return this.agentDetail(entry)
       case 'bot':
         return readBotItemDetail(this.runtime.botItems, entry.bot.id, entry.item.uid)
       case 'bot-group':
@@ -163,15 +175,15 @@ export class ActionPillController {
   }
 
   /** Answers in place; the page shows it sent, then moves on or closes. */
-  async answer(answer: ActionPillAnswer): Promise<boolean> {
+  async answer(answer: ActionPillAnswer): Promise<ActionPillAnswerResult> {
     const entry = this.entry(answer.id)
     switch (entry?.kind) {
       case undefined:
       case 'bot-group':
-        return false
+        return REFUSED
       case 'agent': {
         const sessionId = chatPaneKeySessionId(entry.paneKey)
-        return sessionId ? answerActionPillChatPrompt(this.deps.chat(), sessionId, answer) : false
+        return sessionId ? answerActionPillChatPrompt(this.deps.chat(), sessionId, answer) : REFUSED
       }
       case 'bot':
         return answerBotItem(
@@ -185,9 +197,29 @@ export class ActionPillController {
         const grant = this.grantOf(entry)
         return grant
           ? answerAccessRequest(this.deps.rpc, entry.access.request, grant, answer)
-          : false
+          : REFUSED
       }
     }
+  }
+
+  /** Leaves an item without answering it, as Orca's own view of it offers. */
+  async dismiss(request: ActionPillDismissRequest): Promise<ActionPillAnswerResult> {
+    const entry = this.entry(request.id)
+    if (!entry) {
+      return REFUSED
+    }
+    const filter = this.filter()
+    const result = await dismissActionPillEntry(entry, request.key, {
+      chat: this.deps.chat(),
+      rpc: this.deps.rpc,
+      botItems: this.runtime.botItems,
+      dismissals: this.deps.dismissals,
+      judge: filter.judge
+    })
+    if (result.ok) {
+      this.queuePresent()
+    }
+    return result
   }
 
   open(id: string): void {
@@ -198,6 +230,35 @@ export class ActionPillController {
 
   private entry(id: string): ActionPillEntry | undefined {
     return this.window.isExpanded() ? this.entries.get(id) : undefined
+  }
+
+  private async agentDetail(entry: ActionPillAgentEntry): Promise<ActionPillDetail> {
+    const sessionId = chatPaneKeySessionId(entry.paneKey)
+    const chat = this.deps.chat()
+    const prompt = sessionId ? await readActionPillChatPrompt(chat, sessionId) : null
+    if (prompt) {
+      return { kind: 'prompt', prompt }
+    }
+    // An async question is answered by the next message, so only Orca's composer takes it.
+    const question =
+      sessionId && entry.dismiss === 'skip'
+        ? chat?.readStatusSummary(sessionId)?.awaitsQuestion?.text
+        : undefined
+    return {
+      kind: 'open-only',
+      text: question ?? paneStatusText(this.rows(), entry.paneKey),
+      ...(entry.liveness === 'unverified' ? { expired: true } : {})
+    }
+  }
+
+  /** Whether each pane still waits, judged now, and what the person hid on this computer. */
+  private filter(): ActionPillFilter {
+    const evidence = { chat: this.deps.chat(), rows: this.rows(), now: Date.now() }
+    const { dismissals } = this.deps
+    return {
+      judge: (paneKey) => judgePane(paneKey, evidence),
+      hidden: (key, revision) => dismissals.hidden(key, revision)
+    }
   }
 
   private rows() {
@@ -239,10 +300,14 @@ export class ActionPillController {
     // Several sources change together; one count per turn of the event loop is enough.
     setTimeout(() => {
       this.presentQueued = false
-      if (!this.stopWatch) {
+      if (!this.stopWatch || !this.dismissalsLoaded) {
         return
       }
-      const count = countActionPillItems(this.sources.sources(), this.sources.accessCount())
+      const count = countActionPillItems(
+        this.sources.sources(),
+        this.sources.accessCount(),
+        this.filter()
+      )
       void this.window.present(count)
     }, 0)
   }

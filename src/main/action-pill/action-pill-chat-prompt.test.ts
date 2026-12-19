@@ -4,10 +4,15 @@ import type {
   AgentJournalRenderItem,
   AgentJournalResolution
 } from '../../shared/agent-session/journal/agent-session-journal-types'
-import type { ActionPillQuestionAnswer } from '../../shared/action-pill/action-pill-types'
+import type {
+  ActionPillAnswer,
+  ActionPillQuestionAnswer
+} from '../../shared/action-pill/action-pill-types'
 import {
   answerActionPillChatPrompt,
+  cancelActionPillChatPrompt,
   readActionPillChatPrompt,
+  skipActionPillChatQuestion,
   type ActionPillChat
 } from './action-pill-chat-prompt'
 
@@ -92,15 +97,30 @@ const twoQuestions = item('ask-2', {
   resolution: pending
 })
 
-function fakeChat(prompts: AgentJournalRenderItem[], published = prompts) {
+type ChatStatus = ReturnType<ActionPillChat['readStatusSummary']>
+
+/** `prompts` is what waits now; tests replace it to stand for the chat moving on. */
+function fakeChat(initial: AgentJournalRenderItem[], published = initial) {
+  const state: { prompts: AgentJournalRenderItem[]; status: ChatStatus } = {
+    prompts: initial,
+    status: undefined
+  }
   const respondToPrompt = vi.fn(async () => ({ ok: true }))
+  const cancel = vi.fn(async () => ({ ok: true }))
+  const skipAsyncQuestions = vi.fn(async () => undefined)
   const chat: ActionPillChat = {
     publishedWork: () => (published.length ? { actionablePrompts: published } : undefined),
-    currentWork: async () => ({ actionablePrompts: () => prompts }),
+    currentWork: async () => ({
+      actionablePrompts: () => state.prompts,
+      activeTurnId: () => 'turn-1'
+    }),
+    readStatusSummary: () => state.status,
     respondToPrompt,
+    cancel,
+    skipAsyncQuestions,
     deps: { store: { getConversation: () => ({ currentFence: 7 }) } }
   }
-  return { chat, respondToPrompt }
+  return { chat, state, respondToPrompt, cancel, skipAsyncQuestions }
 }
 
 describe('action pill chat prompts', () => {
@@ -146,7 +166,7 @@ describe('action pill chat prompts', () => {
         { id: 'q2', multi: false, optional: false, acceptsText: false }
       ]
     })
-    const ok = await answerActionPillChatPrompt(chat, 's', {
+    const result = await answerActionPillChatPrompt(chat, 's', {
       id: 'agent:pane',
       key: '3:ask-2',
       kind: 'answers',
@@ -155,7 +175,7 @@ describe('action pill chat prompts', () => {
         { questionId: 'q2', choiceIds: ['q2:0'] }
       ]
     })
-    expect(ok).toBe(true)
+    expect(result).toEqual({ ok: true })
     expect(respondToPrompt).toHaveBeenCalledWith(
       expect.anything(),
       expect.objectContaining({
@@ -188,7 +208,7 @@ describe('action pill chat prompts', () => {
         kind: 'choice',
         choiceId: 'deny'
       })
-    ).toBe(true)
+    ).toEqual({ ok: true })
     expect(respondToPrompt).toHaveBeenCalledWith(
       expect.objectContaining({ userClient: 'desktop' }),
       expect.objectContaining({
@@ -212,16 +232,111 @@ describe('action pill chat prompts', () => {
         kind: 'answers',
         answers
       })
-    expect(await pick('2:approval-1', 'allow')).toBe(false)
-    expect(await pick('3:approval-1', 'nope')).toBe(false)
-    expect(await reply([{ questionId: 'q2', choiceIds: ['q2:0', 'q2:1'] }])).toBe(false)
-    expect(await reply([{ questionId: 'q1', choiceIds: ['q1:0'] }])).toBe(false)
+    // Still waiting at a newer revision: read again, not a failure.
+    expect(await pick('2:approval-1', 'allow')).toEqual({ ok: false, changed: true })
+    expect(await pick('3:approval-1', 'nope')).toEqual({ ok: false })
+    expect(await reply([{ questionId: 'q2', choiceIds: ['q2:0', 'q2:1'] }])).toEqual({ ok: false })
+    expect(await reply([{ questionId: 'q1', choiceIds: ['q1:0'] }])).toEqual({ ok: false })
     expect(
       await reply([
         { questionId: 'q1', choiceIds: [] },
         { questionId: 'q2', choiceIds: [], text: 'maybe' }
       ])
-    ).toBe(false)
+    ).toEqual({ ok: false })
     expect(respondToPrompt).not.toHaveBeenCalled()
+  })
+})
+
+describe('action pill expired chat prompts', () => {
+  const deny: ActionPillAnswer = {
+    id: 'agent:pane',
+    key: '3:approval-1',
+    kind: 'choice',
+    choiceId: 'deny'
+  }
+
+  it('counts an answer to a prompt that no longer waits as done', async () => {
+    const { chat, state, respondToPrompt } = fakeChat([approval])
+    state.prompts = []
+    expect(await answerActionPillChatPrompt(chat, 's', deny)).toEqual({ ok: true, gone: true })
+    expect(respondToPrompt).not.toHaveBeenCalled()
+  })
+
+  it('counts a refused answer as done once the prompt has closed, and refused while it waits', async () => {
+    const { chat, state, respondToPrompt } = fakeChat([approval])
+    respondToPrompt.mockImplementation(async () => {
+      state.prompts = []
+      return { ok: false }
+    })
+    expect(await answerActionPillChatPrompt(chat, 's', deny)).toEqual({ ok: true, gone: true })
+    state.prompts = [approval]
+    respondToPrompt.mockImplementation(async () => ({ ok: false }))
+    expect(await answerActionPillChatPrompt(chat, 's', deny)).toEqual({ ok: false })
+  })
+
+  it('refuses when the chat cannot be read, rather than guessing it closed', async () => {
+    const { chat } = fakeChat([approval])
+    chat.currentWork = async () => {
+      throw new Error('host_unavailable')
+    }
+    expect(await answerActionPillChatPrompt(chat, 's', deny)).toEqual({ ok: false })
+    expect(await cancelActionPillChatPrompt(chat, 's', '3:approval-1')).toEqual({ ok: false })
+  })
+})
+
+describe('action pill chat cancel and skip', () => {
+  it("cancels the shown prompt as the chat card's Cancel does: its turn, item and revision", async () => {
+    const { chat, cancel } = fakeChat([approval, askUserQuestion])
+    expect(await cancelActionPillChatPrompt(chat, 'session-1', '3:ask-1')).toEqual({ ok: true })
+    expect(cancel).toHaveBeenCalledWith(
+      expect.objectContaining({ userClient: 'desktop' }),
+      expect.objectContaining({
+        turnId: 'turn-1',
+        prompt: { itemId: 'ask-1', expectedRevision: 3 },
+        envelope: expect.objectContaining({ sessionId: 'session-1', expectedRuntimeFence: 7 })
+      })
+    )
+  })
+
+  it('cancels the first waiting prompt from the list, and nothing once none waits', async () => {
+    const { chat, state, cancel } = fakeChat([approval])
+    expect(await cancelActionPillChatPrompt(chat, 's')).toEqual({ ok: true })
+    expect(cancel).toHaveBeenLastCalledWith(
+      expect.anything(),
+      expect.objectContaining({ prompt: { itemId: 'approval-1', expectedRevision: 3 } })
+    )
+    state.prompts = []
+    expect(await cancelActionPillChatPrompt(chat, 's')).toEqual({ ok: true, gone: true })
+    expect(await cancelActionPillChatPrompt(chat, 's', '3:approval-1')).toEqual({
+      ok: true,
+      gone: true
+    })
+    expect(cancel).toHaveBeenCalledTimes(1)
+  })
+
+  it('counts a refused cancel as done once the prompt has closed', async () => {
+    const { chat, state, cancel } = fakeChat([approval])
+    cancel.mockImplementation(async () => {
+      state.prompts = []
+      return { ok: false }
+    })
+    expect(await cancelActionPillChatPrompt(chat, 's', '3:approval-1')).toEqual({
+      ok: true,
+      gone: true
+    })
+  })
+
+  it("skips the chat's async question through the host, and counts none waiting as done", async () => {
+    const { chat, state, skipAsyncQuestions } = fakeChat([])
+    state.status = {
+      status: 'idle',
+      awaitsAnswer: true,
+      awaitsQuestion: { itemId: 'async-1', text: 'Which branch?' }
+    }
+    expect(await skipActionPillChatQuestion(chat, 'session-1')).toEqual({ ok: true })
+    expect(skipAsyncQuestions).toHaveBeenCalledWith('session-1', 'async-1')
+    state.status = { status: 'idle' }
+    expect(await skipActionPillChatQuestion(chat, 'session-1')).toEqual({ ok: true, gone: true })
+    expect(skipAsyncQuestions).toHaveBeenCalledTimes(1)
   })
 })

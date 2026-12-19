@@ -35692,6 +35692,22 @@
     "sent": "Sent",
     "answerFailed": "That did not go through. The prompt may have changed.",
     "openOnly": "Answer this one in Orca.",
-    "openInOrca": "Open in Orca"
+    "openInOrca": "Open in Orca",
+    "gone": "Already closed",
+    "dismissed": "Done",
+    "dismissFailed": "That did not go through. Try again, or open it in Orca.",
+    "changed": "This changed while it was open. Here it is now.",
+    "dismiss": {
+      "cancelRequest": "Cancel request",
+      "skip": "Skip",
+      "cancelItem": "Cancel item",
+      "decline": "Decline",
+      "dismiss": "Dismiss",
+      "clear": "Clear"
+    },
+    "expired": {
+      "tag": "Expired",
+      "text": "Orca can't tell whether this still waits. Clear it, or open it in Orca to check."
+    }
   }
 }

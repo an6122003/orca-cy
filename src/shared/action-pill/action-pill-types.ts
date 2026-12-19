@@ -41,6 +41,17 @@ export type ActionPillWho =
   | { kind: 'agent'; agentType: string | null }
   | { kind: 'bot'; bot: ActionPillBotFace }
 
+/** The quiet way out of an item without answering it, named by what it does: the chat card's
+ *  Cancel, the chat's Skip, the bot item row's Cancel, the access request's Decline, or hidden on
+ *  this computer until it changes (`clear` for one Orca can't confirm still waits). */
+export type ActionPillDismissKind =
+  | 'cancel-request'
+  | 'skip'
+  | 'cancel-item'
+  | 'decline'
+  | 'dismiss'
+  | 'clear'
+
 /** One waiting thing, as the expanded list names it. Sent only after the person opens the pill. */
 export type ActionPillItem = {
   id: string
@@ -58,6 +69,9 @@ export type ActionPillItem = {
   context?: string
   /** A bot whose items could not be read one by one: how many wait. */
   count?: number
+  dismiss: ActionPillDismissKind
+  /** Orca can't confirm it still waits: its agent stopped reporting, or its chat can't be read. */
+  expired?: true
 }
 
 /** How a choice reads: the grant is the main action, a refusal warns, the agent's pick stands out. */
@@ -108,7 +122,7 @@ export type ActionPillPrompt =
 /** What picking an item shows: its prompt, or what is known of it when only Orca can answer. */
 export type ActionPillDetail =
   | { kind: 'prompt'; prompt: ActionPillPrompt }
-  | { kind: 'open-only'; text?: string }
+  | { kind: 'open-only'; text?: string; expired?: true }
 
 export type ActionPillQuestionAnswer = { questionId: string; choiceIds: string[]; text?: string }
 
@@ -121,6 +135,11 @@ export type ActionPillAnswer = { id: string; key: string } & (
   | { kind: 'answers'; answers: ActionPillQuestionAnswer[] }
 )
 
-export type ActionPillAnswerResult = { ok: boolean }
+/** `gone`: it no longer waited, so it is done all the same. `changed`: it still waits, but not as
+ *  shown, so the page reads it again. */
+export type ActionPillAnswerResult = { ok: boolean; gone?: true; changed?: true }
+
+/** Leaves an item without answering it; `key` names the prompt as shown, when one was. */
+export type ActionPillDismissRequest = { id: string; key?: string }
 
 export const ACTION_PILL_STATE_CHANNEL = 'actionPill:state'

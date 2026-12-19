@@ -1,7 +1,11 @@
 import { ChevronRight } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { useTranslate } from '@/i18n/use-translate'
-import type { ActionPillItem } from '../../../../shared/action-pill/action-pill-types'
+import type {
+  ActionPillAnswerResult,
+  ActionPillItem
+} from '../../../../shared/action-pill/action-pill-types'
+import { RowDismissButton } from './ActionPillDismiss'
 import { WaitTime, WhoFace, itemTitle, whoParts } from './ActionPillWho'
 
 type ListProps = {
@@ -10,10 +14,31 @@ type ListProps = {
   leavingId: string | null
   onLeft: () => void
   onPick: (item: ActionPillItem) => void
+  onDismiss: (item: ActionPillItem) => Promise<ActionPillAnswerResult>
+  onDismissed: (item: ActionPillItem) => void
+  onKept: () => void
+}
+
+/** Orca can't confirm the item still waits; it stays until cleared or it changes. */
+export function ExpiredTag(): React.JSX.Element {
+  const t = useTranslate()
+  return (
+    <span className="shrink-0 rounded-full bg-foreground/8 px-1.5 text-2xs leading-4 font-medium text-muted-foreground">
+      {t('actionPill.expired.tag', 'Expired')}
+    </span>
+  )
 }
 
 /** What waits, one row each: who asks, what about, where, and for how long. */
-export function ActionPillList({ rows, leavingId, onLeft, onPick }: ListProps): React.JSX.Element {
+export function ActionPillList({
+  rows,
+  leavingId,
+  onLeft,
+  onPick,
+  onDismiss,
+  onDismissed,
+  onKept
+}: ListProps): React.JSX.Element {
   const t = useTranslate()
   if (rows === null || rows.length === 0) {
     return (
@@ -39,12 +64,12 @@ export function ActionPillList({ rows, leavingId, onLeft, onPick }: ListProps): 
               }
             }}
           >
-            <div className="min-h-0 overflow-hidden">
+            <div className="group/row relative min-h-0 overflow-hidden rounded-lg transition-colors duration-150 focus-within:bg-foreground/6 hover:bg-foreground/6">
               <button
                 type="button"
                 disabled={leaving}
                 onClick={() => onPick(item)}
-                className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left outline-none transition-[background-color,transform] duration-150 hover:bg-foreground/6 focus-visible:bg-foreground/6 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset active:scale-[0.985] motion-reduce:active:scale-100"
+                className="flex w-full items-center gap-2.5 rounded-lg py-2 pr-8 pl-2 text-left outline-none transition-transform duration-150 focus-visible:ring-2 focus-visible:ring-ring/50 focus-visible:ring-inset active:scale-[0.985] motion-reduce:active:scale-100"
               >
                 <WhoFace item={item} />
                 <span className="min-w-0 flex-1">
@@ -57,9 +82,20 @@ export function ActionPillList({ rows, leavingId, onLeft, onPick }: ListProps): 
                     </span>
                   ) : null}
                 </span>
+                {item.expired ? <ExpiredTag /> : null}
                 <WaitTime since={item.since} />
-                <ChevronRight className="size-3.5 shrink-0 text-muted-foreground" aria-hidden />
               </button>
+              <ChevronRight
+                className="pointer-events-none absolute top-1/2 right-2.5 size-3.5 -translate-y-1/2 text-muted-foreground transition-opacity duration-150 group-focus-within/row:opacity-0 group-hover/row:opacity-0 group-has-[[data-dismissing]]/row:opacity-0"
+                aria-hidden
+              />
+              <RowDismissButton
+                item={item}
+                leaving={leaving}
+                onDismiss={onDismiss}
+                onDismissed={onDismissed}
+                onKept={onKept}
+              />
             </div>
           </li>
         )

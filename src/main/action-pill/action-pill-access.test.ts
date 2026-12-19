@@ -1,7 +1,12 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { ConnectorAccessRequest } from '../../shared/connector-bot-access-contract'
 import type { ActionPillAnswer } from '../../shared/action-pill/action-pill-types'
-import { accessDecision, accessPrompt, answerAccessRequest } from './action-pill-access'
+import {
+  accessDecision,
+  accessPrompt,
+  answerAccessRequest,
+  declineAccessRequest
+} from './action-pill-access'
 import type { ActionPillRpc } from './action-pill-rpc'
 
 const request: ConnectorAccessRequest = {
@@ -50,12 +55,25 @@ describe('access requests in the pill', () => {
       ok: true,
       result: { ok: false, error: 'expired' }
     }))
-    expect(await answerAccessRequest(rpc, request, 'add', grant)).toBe(true)
+    expect(await answerAccessRequest(rpc, request, 'add', grant)).toEqual({ ok: true, gone: true })
     expect(rpc).toHaveBeenCalledWith('bots.access.decide', {
       requestId: 'req-1',
       decision: 'granted'
     })
     rpc.mockResolvedValueOnce({ ok: true, result: { ok: false, error: 'unreachable' } })
-    expect(await answerAccessRequest(rpc, request, 'add', decline)).toBe(false)
+    expect(await answerAccessRequest(rpc, request, 'add', decline)).toEqual({ ok: false })
+    rpc.mockResolvedValueOnce({ ok: true, result: { ok: true } })
+    expect(await answerAccessRequest(rpc, request, 'add', grant)).toEqual({ ok: true })
+  })
+
+  it("declines from the list as the prompt's Decline does", async () => {
+    const rpc = vi.fn<ActionPillRpc>(async () => ({ ok: true, result: { ok: true } }))
+    expect(await declineAccessRequest(rpc, request)).toEqual({ ok: true })
+    expect(rpc).toHaveBeenCalledWith('bots.access.decide', {
+      requestId: 'req-1',
+      decision: 'declined'
+    })
+    rpc.mockResolvedValueOnce({ ok: false, code: 'unavailable' })
+    expect(await declineAccessRequest(rpc, request)).toEqual({ ok: false })
   })
 })

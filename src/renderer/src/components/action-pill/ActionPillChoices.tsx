@@ -7,11 +7,12 @@ import type {
   ActionPillTone
 } from '../../../../shared/action-pill/action-pill-types'
 
-/** Where an answer stands, and which control sent it. */
+/** Where an answer stands, and which control sent it. `gone`: the prompt had already closed, which
+ *  counts as done; `changed`: it still waits but not as shown, so the page reads it again. */
 export type SendState =
   | { status: 'idle' }
-  | { status: 'failed' }
-  | { status: 'sending' | 'sent'; target: string }
+  | { status: 'failed' | 'changed' | 'sending'; target: string }
+  | { status: 'sent'; target: string; gone?: true }
 
 /** `danger` is a grant that lets someone act as the person, filled red as Orca's own confirm is. */
 export type ChoiceTone = ActionPillTone | 'danger'
@@ -28,14 +29,16 @@ function pressed(send: SendState, target: string): boolean {
 const PRESSABLE =
   'outline-none transition-[transform,background-color,color,opacity] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-[0.97] motion-reduce:active:scale-100 disabled:pointer-events-none'
 
-/** The control's words; a spinner beside them while it sends, then a check and "Sent". */
-function SendFeedback({
+/** The control's words; a spinner beside them while it sends, then a check and `done` ("Sent"). */
+export function SendFeedback({
   send,
   target,
+  done,
   children
 }: {
   send: SendState
   target: string
+  done?: string
   children: React.ReactNode
 }): React.JSX.Element {
   const t = useTranslate()
@@ -43,7 +46,9 @@ function SendFeedback({
     return (
       <span className="orca-action-pill-pop inline-flex items-center gap-1.5">
         <Check className="size-3.5" strokeWidth={3} aria-hidden />
-        {t('actionPill.sent', 'Sent')}
+        {send.gone
+          ? t('actionPill.gone', 'Already closed')
+          : (done ?? t('actionPill.sent', 'Sent'))}
       </span>
     )
   }

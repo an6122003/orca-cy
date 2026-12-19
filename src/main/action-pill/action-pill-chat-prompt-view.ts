@@ -31,6 +31,12 @@ export function actionPillChatPromptKey(item: PromptRef): string {
   return `${item.revision}:${item.itemId}`
 }
 
+/** The prompt a key names, whatever its revision; item ids may hold colons, revisions don't. */
+export function actionPillChatPromptItemId(key: string): string | null {
+  const split = key.indexOf(':')
+  return split > 0 && split < key.length - 1 ? key.slice(split + 1) : null
+}
+
 function answerable(question: AgentJournalQuestion): boolean {
   return question.options.length > 0 || Boolean(question.freeTextQuestionId)
 }
