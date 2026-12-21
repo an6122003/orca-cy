@@ -1,6 +1,7 @@
 import { getMainHttpClient } from '../network/http-client'
 import { resampleToRate } from './stt-audio-resample'
 import type { CloudTranscriptionTarget } from './cloud-transcription-target'
+import { transcribeWithElevenLabs } from './elevenlabs-transcription-client'
 import {
   CLOUD_TRANSCRIPTION_SAMPLE_RATE,
   MAX_CLOUD_TRANSCRIPTION_SECONDS,
@@ -98,6 +99,18 @@ function languageField(model: string): string {
   return /^gpt-(live-)?transcribe/.test(model) ? 'languages[]' : 'language'
 }
 
+function openAiTranscriptionForm(model: string, wav: Blob, language?: string): FormData {
+  // No response_format: JSON is the default everywhere, and not every provider accepts the field.
+  const form = new FormData()
+  form.append('model', model)
+  if (language) {
+    form.append(languageField(model), language)
+  }
+  form.append('file', wav, 'dictation.wav')
+  return form
+}
+
+/** Buffers one dictation and uploads it to the target's cloud API (OpenAI-style or ElevenLabs). */
 export class OpenAiTranscriptionSession {
   private chunks: Float32Array[] = []
   private audioSamples = 0
@@ -135,19 +148,17 @@ export class OpenAiTranscriptionSession {
     const target = await this.readTarget()
     const chunks = this.chunks
     this.chunks = []
-    const wav = encodePcm16Wav(chunks, CLOUD_TRANSCRIPTION_SAMPLE_RATE)
-    // No response_format: JSON is the default everywhere, and not every provider accepts the field.
-    const form = new FormData()
-    form.append('model', target.model)
-    if (this.language) {
-      form.append(languageField(target.model), this.language)
-    }
     // A named WAV blob satisfies multipart uploads without temporary files.
-    form.append('file', new Blob([wav], { type: 'audio/wav' }), 'dictation.wav')
+    const wav = new Blob([encodePcm16Wav(chunks, CLOUD_TRANSCRIPTION_SAMPLE_RATE)], {
+      type: 'audio/wav'
+    })
 
     const timeout = AbortSignal.timeout(cloudTranscriptionTimeoutMs(this.audioSamples))
+    const signal = AbortSignal.any([this.abortController.signal, timeout])
     try {
-      return await upload(target, form, AbortSignal.any([this.abortController.signal, timeout]))
+      return target.api === 'elevenlabs'
+        ? await transcribeWithElevenLabs(target.apiKey, wav, this.language, signal)
+        : await upload(target, openAiTranscriptionForm(target.model, wav, this.language), signal)
     } catch (error) {
       if (timeout.aborted && !this.abortController.signal.aborted) {
         throw new Error(

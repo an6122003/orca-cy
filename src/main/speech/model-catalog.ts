@@ -6,6 +6,7 @@ import {
   SENSE_VOICE_DICTATION_LANGUAGES,
   WHISPER_LANGUAGES
 } from '../../shared/speech/models/dictation-language'
+import { ELEVENLABS_DICTATION_LANGUAGES } from '../../shared/speech/models/elevenlabs-language'
 import { getSpeechModelDownloadMetadata } from './model-download-catalog'
 import { getGgufSpeechModelDownload } from './speech-model-gguf-downloads'
 import { getSpeechModelErrorRates } from './speech-model-error-rates'
@@ -215,6 +216,17 @@ export const SPEECH_MODEL_CATALOG: SpeechModelManifest[] = [
     language: 'multilingual',
     dictationLanguages: DICTATION_LANGUAGES,
     languages: DICTATION_LANGUAGES,
+    sampleRate: 16000,
+    streaming: false
+  },
+  {
+    id: 'elevenlabs-scribe-v2',
+    label: 'ElevenLabs Scribe',
+    type: 'elevenlabs',
+    provider: 'elevenlabs',
+    language: 'multilingual',
+    dictationLanguages: ELEVENLABS_DICTATION_LANGUAGES,
+    languages: ELEVENLABS_DICTATION_LANGUAGES,
     sampleRate: 16000,
     streaming: false
   },
