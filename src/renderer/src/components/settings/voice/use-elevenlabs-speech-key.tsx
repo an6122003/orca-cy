@@ -29,6 +29,22 @@ export type ElevenLabsSpeechKey = {
   dialog: ReactNode
 }
 
+// Module level: the React Compiler can't compile try/finally inside a hook.
+async function whilePending(
+  setPending: (pending: boolean) => void,
+  mountedRef: RefObject<boolean>,
+  work: () => Promise<void>
+): Promise<void> {
+  setPending(true)
+  try {
+    await work()
+  } finally {
+    if (mountedRef.current) {
+      setPending(false)
+    }
+  }
+}
+
 /** The ElevenLabs key row and dialog; like OpenAI's, the key is verified in main before it is saved. */
 export function useElevenLabsSpeechKey({
   catalog,
@@ -73,50 +89,47 @@ export function useElevenLabsSpeechKey({
     setPendingModelId(null)
   }
 
-  const save = async (): Promise<void> => {
-    setPending(true)
-    try {
-      const status = await window.api.speech.saveElevenLabsApiKey(draft)
-      setProtection(status.protection)
-      updateVoiceSettings({ sttModel: pendingModelId ?? currentModelId })
-      await finish()
-      toast.success(t('components.settings.voice.elevenLabs.saved', 'ElevenLabs API key saved'))
-    } catch (err) {
-      toast.error(
-        readIpcErrorMessage(err) ??
-          t('components.settings.voice.elevenLabs.saveFailed', 'Failed to save ElevenLabs API key')
-      )
-    } finally {
-      if (mountedRef.current) {
-        setPending(false)
+  const save = (): Promise<void> =>
+    whilePending(setPending, mountedRef, async () => {
+      try {
+        const status = await window.api.speech.saveElevenLabsApiKey(draft)
+        setProtection(status.protection)
+        updateVoiceSettings({ sttModel: pendingModelId ?? currentModelId })
+        await finish()
+        toast.success(t('components.settings.voice.elevenLabs.saved', 'ElevenLabs API key saved'))
+      } catch (err) {
+        toast.error(
+          readIpcErrorMessage(err) ??
+            t(
+              'components.settings.voice.elevenLabs.saveFailed',
+              'Failed to save ElevenLabs API key'
+            )
+        )
       }
-    }
-  }
+    })
 
-  const clear = async (): Promise<void> => {
-    setPending(true)
-    try {
-      await window.api.speech.clearElevenLabsApiKey()
-      setProtection(null)
-      if (selectedModel?.provider === 'elevenlabs') {
-        updateVoiceSettings({ sttModel: '' })
+  const clear = (): Promise<void> =>
+    whilePending(setPending, mountedRef, async () => {
+      try {
+        await window.api.speech.clearElevenLabsApiKey()
+        setProtection(null)
+        if (selectedModel?.provider === 'elevenlabs') {
+          updateVoiceSettings({ sttModel: '' })
+        }
+        await finish()
+        toast.success(
+          t('components.settings.voice.elevenLabs.cleared', 'ElevenLabs API key cleared')
+        )
+      } catch (err) {
+        toast.error(
+          readIpcErrorMessage(err) ??
+            t(
+              'components.settings.voice.elevenLabs.clearFailed',
+              'Failed to clear ElevenLabs API key'
+            )
+        )
       }
-      await finish()
-      toast.success(t('components.settings.voice.elevenLabs.cleared', 'ElevenLabs API key cleared'))
-    } catch (err) {
-      toast.error(
-        readIpcErrorMessage(err) ??
-          t(
-            'components.settings.voice.elevenLabs.clearFailed',
-            'Failed to clear ElevenLabs API key'
-          )
-      )
-    } finally {
-      if (mountedRef.current) {
-        setPending(false)
-      }
-    }
-  }
+    })
 
   const openSetup = (modelId: string | null): void => {
     setPendingModelId(modelId)
