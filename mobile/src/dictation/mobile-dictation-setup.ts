@@ -277,6 +277,11 @@ export function dictationModelLabel(
   return model.label ?? model.id
 }
 
+// The host reports every cloud row as provider 'openai' so older phones keep working; the id names ElevenLabs.
+export function cloudModelService(model: Pick<MobileSpeechModel, 'id'>): string {
+  return model.id.startsWith('elevenlabs-') ? 'ElevenLabs API' : 'OpenAI API'
+}
+
 export type DictationModelRowAction =
   | 'in-use'
   | 'use'

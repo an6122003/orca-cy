@@ -10,6 +10,7 @@ import { intlLocaleFor } from '../../i18n/ui-intl-locale'
 import { useMobileTranslation, useMobileUiLocale } from '../../i18n/use-mobile-translation'
 import {
   cloudModelNeedsKey,
+  cloudModelService,
   dictationModelLabel,
   dictationModelRowAction,
   isModelInFlight,
@@ -38,7 +39,7 @@ function formatSize(bytes: number | null | undefined, t: Translate, intlLocale: 
 
 function modelMeta(model: MobileSpeechModel, t: Translate, intlLocale: string): string {
   if (model.provider === 'openai') {
-    return 'OpenAI API'
+    return cloudModelService(model)
   }
   const inFlight = isModelInFlight(model)
   if (inFlight && model.progress != null) {
