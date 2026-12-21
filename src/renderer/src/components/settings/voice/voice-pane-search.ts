@@ -26,6 +26,7 @@ export const getOpenaiTranscriptionSearchEntry = createLocalizedCatalog(
       ...translateSearchKeyword('auto.components.settings.voice.pane.search.3d8b853963', 'speech'),
       ...translateSearchKeyword('auto.components.settings.voice.pane.search.10d45a9fce', 'stt'),
       ...translateSearchKeyword('auto.components.settings.voice.pane.search.04c25a6fb0', 'openai'),
+      ...translateSearchKeyword('components.settings.voice.elevenLabs.searchKeyword', 'elevenlabs'),
       ...translateSearchKeyword('auto.components.settings.voice.pane.search.2d206de105', 'api key'),
       ...translateSearchKeyword('auto.components.settings.voice.pane.search.f6e0dfa61c', 'cloud'),
       ...translateSearchKeyword(
@@ -281,6 +282,7 @@ export const getVoicePaneSearchEntries = createLocalizedCatalog(() => [
         'download'
       ),
       ...translateSearchKeyword('auto.components.settings.voice.pane.search.04c25a6fb0', 'openai'),
+      ...translateSearchKeyword('components.settings.voice.elevenLabs.searchKeyword', 'elevenlabs'),
       ...translateSearchKeyword('auto.components.settings.voice.pane.search.2d206de105', 'api key'),
       ...translateSearchKeyword('auto.components.settings.voice.pane.search.f6e0dfa61c', 'cloud')
     ]

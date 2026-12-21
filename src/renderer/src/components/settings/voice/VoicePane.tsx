@@ -9,6 +9,7 @@ import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { OpenAiTranscriptionKeyDialog } from './OpenAiTranscriptionKeyDialog'
 import { OpenAiCompatibleProviderDialog } from './OpenAiCompatibleProviderDialog'
 import { OpenAiTranscriptionSettingsRow } from './OpenAiTranscriptionSettingsRow'
+import { useElevenLabsSpeechKey } from './use-elevenlabs-speech-key'
 import {
   handleVoiceDictationToggle,
   voiceDictationPermissionToasts
@@ -138,6 +139,15 @@ export function VoicePane({
   }
 
   const selectedModel = catalog.find((m) => m.id === voiceSettings.sttModel)
+  const elevenLabs = useElevenLabsSpeechKey({
+    catalog,
+    modelStates,
+    selectedModel,
+    currentModelId: voiceSettings.sttModel,
+    mountedRef,
+    updateVoiceSettings,
+    refreshModelStates
+  })
 
   const compatibleModel = catalog.find((m) => m.provider === 'openai-compatible')
   const compatibleConfigured =
@@ -156,8 +166,11 @@ export function VoicePane({
   }
 
   const openCloudSetup = (modelId: string): void => {
-    if (catalog.find((m) => m.id === modelId)?.provider === 'openai-compatible') {
+    const provider = catalog.find((m) => m.id === modelId)?.provider
+    if (provider === 'openai-compatible') {
       openCompatibleDialog(modelId)
+    } else if (provider === 'elevenlabs') {
+      elevenLabs.openSetup(modelId)
     } else {
       openOpenAiDialog(modelId)
     }
@@ -329,6 +342,7 @@ export function VoicePane({
                   onClear={() => void removeCompatibleProvider()}
                 />
               ) : null}
+              {elevenLabs.row}
             </>
           }
         />
@@ -369,6 +383,8 @@ export function VoicePane({
         onOpenChange={setCompatibleDialogOpen}
         onSaved={handleCompatibleSaved}
       />
+
+      {elevenLabs.dialog}
 
       <OpenAiTranscriptionKeyDialog
         open={openAiDialogOpen}

@@ -5,8 +5,8 @@ import { useTranslate } from '@/i18n/use-translate'
 import { cn } from '@/lib/class-names'
 
 type OpenAiTranscriptionSettingsRowProps = {
-  /** 'compatible' is the base URL + model provider, set up in its own dialog. */
-  variant?: 'openai' | 'compatible'
+  /** 'compatible' is the base URL + model provider; 'elevenlabs' is the ElevenLabs key. Each has its own dialog. */
+  variant?: 'openai' | 'compatible' | 'elevenlabs'
   configured: boolean
   disabled: boolean
   onConfigure: () => void
@@ -45,32 +45,56 @@ export function OpenAiTranscriptionSettingsRow({
           ),
           add: t('components.settings.voice.openAiCompatible.setUp', 'Set up')
         }
-      : {
-          title: t(
-            'auto.components.settings.OpenAiTranscriptionSettingsRow.ff28e99b54',
-            'OpenAI transcription'
-          ),
-          configured: t(
-            'auto.components.settings.OpenAiTranscriptionSettingsRow.b59b9b2b51',
-            'API key configured for cloud speech-to-text models.'
-          ),
-          missing: t(
-            'auto.components.settings.OpenAiTranscriptionSettingsRow.893790e13b',
-            'Add an OpenAI API key before selecting cloud speech-to-text models.'
-          ),
-          edit: t(
-            'auto.components.settings.OpenAiTranscriptionSettingsRow.a622bc3b37',
-            'Replace key'
-          ),
-          clear: t(
-            'auto.components.settings.OpenAiTranscriptionSettingsRow.ae2df8f511',
-            'Disconnect OpenAI API key'
-          ),
-          add: t(
-            'auto.components.settings.OpenAiTranscriptionSettingsRow.85c589cd61',
-            'Add API key'
-          )
-        }
+      : variant === 'elevenlabs'
+        ? {
+            title: t('components.settings.voice.elevenLabs.title', 'ElevenLabs transcription'),
+            configured: t(
+              'components.settings.voice.elevenLabs.rowConfigured',
+              'API key configured for ElevenLabs Scribe.'
+            ),
+            missing: t(
+              'components.settings.voice.elevenLabs.rowMissing',
+              'Add an ElevenLabs API key before selecting ElevenLabs Scribe.'
+            ),
+            edit: t(
+              'auto.components.settings.OpenAiTranscriptionSettingsRow.a622bc3b37',
+              'Replace key'
+            ),
+            clear: t(
+              'components.settings.voice.elevenLabs.removeLabel',
+              'Disconnect ElevenLabs API key'
+            ),
+            add: t(
+              'auto.components.settings.OpenAiTranscriptionSettingsRow.85c589cd61',
+              'Add API key'
+            )
+          }
+        : {
+            title: t(
+              'auto.components.settings.OpenAiTranscriptionSettingsRow.ff28e99b54',
+              'OpenAI transcription'
+            ),
+            configured: t(
+              'auto.components.settings.OpenAiTranscriptionSettingsRow.b59b9b2b51',
+              'API key configured for cloud speech-to-text models.'
+            ),
+            missing: t(
+              'auto.components.settings.OpenAiTranscriptionSettingsRow.893790e13b',
+              'Add an OpenAI API key before selecting cloud speech-to-text models.'
+            ),
+            edit: t(
+              'auto.components.settings.OpenAiTranscriptionSettingsRow.a622bc3b37',
+              'Replace key'
+            ),
+            clear: t(
+              'auto.components.settings.OpenAiTranscriptionSettingsRow.ae2df8f511',
+              'Disconnect OpenAI API key'
+            ),
+            add: t(
+              'auto.components.settings.OpenAiTranscriptionSettingsRow.85c589cd61',
+              'Add API key'
+            )
+          }
 
   return (
     <div

@@ -21,6 +21,15 @@ export type SpeechApi = {
   }>
   saveOpenAiApiKey: (apiKey: string) => Promise<{ configured: boolean }>
   clearOpenAiApiKey: () => Promise<{ configured: boolean }>
+  getElevenLabsApiKeyStatus: () => Promise<{
+    configured: boolean
+    protection: SecretAtRestProtection | null
+  }>
+  /** Verifies the key with ElevenLabs before saving; rejects a key it refuses. */
+  saveElevenLabsApiKey: (
+    apiKey: string
+  ) => Promise<{ configured: boolean; protection: SecretAtRestProtection | null }>
+  clearElevenLabsApiKey: () => Promise<{ configured: boolean }>
   /** Never returns the saved key. */
   getOpenAiCompatibleProvider: () => Promise<OpenAiCompatibleSpeechProviderSummary | null>
   /** A blank key keeps the saved one while the base URL is unchanged. */
