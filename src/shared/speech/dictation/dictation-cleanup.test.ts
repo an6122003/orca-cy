@@ -4,6 +4,7 @@ import {
   DICTATION_SPEECH_REPAIRS,
   buildDictationCleanupPrompt,
   dictationCleanupUsesCustomCommand,
+  isDictationCleanupOn,
   resolveDictationCleanupAgent
 } from './dictation-cleanup'
 
@@ -42,6 +43,29 @@ describe('dictationCleanupUsesCustomCommand', () => {
 
   it('is false when cleanup picks a TUI agent', () => {
     expect(dictationCleanupUsesCustomCommand(settingsWith({ agentId: 'claude' }))).toBe(false)
+  })
+})
+
+describe('isDictationCleanupOn', () => {
+  const claude = settingsWith({ agentId: 'claude' })
+
+  it('is on by default with whichever agent cleanup resolves to', () => {
+    expect(isDictationCleanupOn(claude)).toBe(true)
+    expect(isDictationCleanupOn({ ...claude, voice: {} })).toBe(true)
+  })
+
+  it('stays off once the user turned it off', () => {
+    expect(isDictationCleanupOn({ ...claude, voice: { aiCleanup: false } })).toBe(false)
+  })
+
+  it('is off while no agent can run it', () => {
+    expect(isDictationCleanupOn(settingsWith({ agentId: 'custom' }, ''))).toBe(false)
+  })
+
+  it('runs only with the agent the user agreed to after turning it on themselves', () => {
+    const agreed = { aiCleanup: true, aiCleanupConsentAgent: 'claude' }
+    expect(isDictationCleanupOn({ ...claude, voice: agreed })).toBe(true)
+    expect(isDictationCleanupOn({ ...settingsWith(undefined), voice: agreed })).toBe(false)
   })
 })
 

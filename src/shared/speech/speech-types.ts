@@ -139,7 +139,7 @@ export type VoiceSettings = {
   dictationTerms?: DictationTerm[]
   /** Adds the current repo's name as a hint (DictationTerm.hint). Absent = on. */
   dictationRepoNameHint?: boolean
-  /** Sends each dictation's text through the AI cleanup agent before it lands. Absent = off. */
+  /** Sends each dictation's text through the AI cleanup agent before it lands. Absent = on, with the default agent. */
   aiCleanup?: boolean
   /** The agent the user agreed to send dictated text to; cleanup stays off for any other. */
   aiCleanupConsentAgent?: string

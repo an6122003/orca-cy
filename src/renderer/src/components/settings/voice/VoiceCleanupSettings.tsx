@@ -94,7 +94,9 @@ export function VoiceCleanupSettings({
         })
       }
     })
-    if (on && next && next !== voiceSettings.aiCleanupConsentAgent) {
+    // On by default, there is no earlier agreement to re-ask for.
+    const agreed = voiceSettings.aiCleanup === true
+    if (on && agreed && next && next !== voiceSettings.aiCleanupConsentAgent) {
       setPending({ agentId: next, selection })
       return
     }

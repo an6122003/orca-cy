@@ -67,12 +67,19 @@ export function dictationCleanupUsesCustomCommand(settings: SourceControlAiSetti
   return (hasActionAgentRecipe(recipe) ? recipe.agentId : source.agentId) === CUSTOM_AGENT_ID
 }
 
-/** Cleanup runs only while it's on and its agent is the one the user agreed to send text to. */
+/** On by default with whichever agent cleanup resolves to. Once the user turns it on themselves, it runs only with the agent they agreed to. */
 export function isDictationCleanupOn(
   settings: SourceControlAiSettingsInput & { voice?: CleanupVoice }
 ): boolean {
-  const consent = settings.voice?.aiCleanup ? settings.voice.aiCleanupConsentAgent : undefined
-  return consent !== undefined && consent === resolveDictationCleanupAgent(settings)
+  const voice = settings.voice
+  if (voice?.aiCleanup === false) {
+    return false
+  }
+  const agent = resolveDictationCleanupAgent(settings)
+  if (agent === null) {
+    return false
+  }
+  return voice?.aiCleanup === undefined || voice.aiCleanupConsentAgent === agent
 }
 
 /** The correction word, kept only while cleanup is on: nothing else acts on it. */
