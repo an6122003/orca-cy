@@ -31,6 +31,7 @@ export const TEXT_GENERATION_FAILURE_COPY = {
     'Failed to prepare the selected agent account for commit message generation.',
   branchNameEmptyAfterSanitization: 'Generated branch name was empty after sanitization.',
   dictationReturnedNoText: '{{agent}} returned no text.',
+  dictationReplyNotACleanup: '{{agent}} changed what you said, so your words were kept as heard.',
   commitMessageUnparseable: 'Generated commit message could not be parsed.',
   pullRequestDetailsUnparseable: 'Generated pull request details could not be parsed.',
   jiraSummaryEmptyAfterSanitization: 'Generated summary was empty after sanitization.',

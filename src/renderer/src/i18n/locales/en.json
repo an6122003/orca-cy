@@ -27436,7 +27436,8 @@
         "agentCannotGenerateDictationCleanup": "Agent \"{{agent}}\" does not support dictation cleanup. Supported agents: {{agents}}, or Custom command.",
         "agentAccountPrepareFailed": "Failed to prepare the selected agent account for commit message generation.",
         "branchNameEmptyAfterSanitization": "Generated branch name was empty after sanitization.",
-        "dictationReturnedNoText": "{{agent}} returned no text."
+        "dictationReturnedNoText": "{{agent}} returned no text.",
+        "dictationReplyNotACleanup": "{{agent}} changed what you said, so your words were kept as heard."
       },
       "enableSourceControlAi": "Enable Source Control AI in Settings -> Git.",
       "chooseBaseBranch": "Choose a base branch before generating.",

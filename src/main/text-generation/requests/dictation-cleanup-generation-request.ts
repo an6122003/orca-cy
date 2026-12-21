@@ -3,6 +3,7 @@ import {
   sanitizeDictationCleanupOutput
 } from '../../../shared/speech/dictation/dictation-cleanup'
 import type { DictationTerm } from '../../../shared/speech/dictation/dictation-dictionary'
+import { isCleanupOfDictation } from '../../../shared/speech/dictation/dictation-cleanup-guard'
 import { renderSourceControlActionCommandTemplate } from '../../../shared/source-control/ai/recipes/source-control-ai-actions'
 import type { ResolvedSourceControlAiGenerationParams } from '../../../shared/source-control/ai/source-control-ai-operation-resolution'
 import type { VoiceSettings } from '../../../shared/speech/speech-types'
@@ -46,12 +47,14 @@ export async function generateDictationCleanup(input: {
     }
   }
   const text = sanitizeDictationCleanupOutput(result.rawOutput)
-  return text
-    ? { success: true, text, agentLabel: result.agentLabel }
-    : {
-        success: false,
-        ...textGenerationFailure('dictationReturnedNoText', {
-          agent: result.agentLabel ?? input.params.agentId
-        })
-      }
+  const agent = result.agentLabel ?? input.params.agentId
+  if (!text) {
+    return { success: false, ...textGenerationFailure('dictationReturnedNoText', { agent }) }
+  }
+  // Why: an agent that answers or follows the dictation must not replace what the person said.
+  const terms = input.terms.map((term) => term.term)
+  if (!isCleanupOfDictation({ heard: input.text, cleaned: text, terms })) {
+    return { success: false, ...textGenerationFailure('dictationReplyNotACleanup', { agent }) }
+  }
+  return { success: true, text, agentLabel: result.agentLabel }
 }
