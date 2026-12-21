@@ -18,6 +18,20 @@ describe('isCleanupOfDictation', () => {
     expect(check('send it monday scratch that tuesday', 'Send it Tuesday.')).toBe(true)
   })
 
+  it('accepts stutters, doubled words and false starts being dropped', () => {
+    expect(check('i i i want th the the report by by friday', 'I want the report by Friday.')).toBe(
+      true
+    )
+    expect(
+      check('can we so the thing is we need more time', 'The thing is, we need more time.')
+    ).toBe(true)
+  })
+
+  it('accepts a mid-sentence correction keeping only what was settled on', () => {
+    expect(check('send it to john no sorry to mary', 'Send it to Mary.')).toBe(true)
+    expect(check('gui cho anh nam a khong anh minh', 'Gửi cho anh Minh.')).toBe(true)
+  })
+
   it('accepts spoken numbers written as digits', () => {
     expect(check('we need twenty five more seats', 'We need 25 more seats.')).toBe(true)
   })
