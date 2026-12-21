@@ -89,10 +89,10 @@ export function useElevenLabsSpeechKey({
     setPendingModelId(null)
   }
 
-  const save = (): Promise<void> =>
+  const save = (key: string): Promise<void> =>
     whilePending(setPending, mountedRef, async () => {
       try {
-        const status = await window.api.speech.saveElevenLabsApiKey(draft)
+        const status = await window.api.speech.saveElevenLabsApiKey(key)
         setProtection(status.protection)
         updateVoiceSettings({ sttModel: pendingModelId ?? currentModelId })
         await finish()
@@ -166,7 +166,7 @@ export function useElevenLabsSpeechKey({
       pending={pending}
       onOpenChange={setDialogOpen}
       onApiKeyDraftChange={setDraft}
-      onSave={() => void save()}
+      onSave={(key) => void save(key)}
       onClear={() => void clear()}
     />
   )
