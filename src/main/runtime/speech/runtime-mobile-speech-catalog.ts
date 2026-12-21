@@ -31,6 +31,12 @@ import {
   hasOpenAiSpeechApiKey
 } from '../../speech/openai-api-key-store'
 import { saveVerifiedOpenAiSpeechApiKey } from '../../speech/openai-api-key-verification'
+import {
+  clearElevenLabsSpeechApiKey,
+  getElevenLabsSpeechApiKeyProtection,
+  hasElevenLabsSpeechApiKey
+} from '../../speech/elevenlabs-api-key-store'
+import { saveVerifiedElevenLabsSpeechApiKey } from '../../speech/elevenlabs-api-key-verification'
 import type { SecretAtRestProtection } from '../../../shared/secure-storage/secret-at-rest-protection'
 
 export type OpenAiSpeechKeyStatus = {
@@ -181,6 +187,23 @@ export class RuntimeMobileSpeechCatalog {
   async clearOpenAiKey(): Promise<OpenAiSpeechKeyStatus> {
     await clearOpenAiSpeechApiKey()
     return this.openAiKeyStatus()
+  }
+
+  async elevenLabsKeyStatus(): Promise<OpenAiSpeechKeyStatus> {
+    return {
+      configured: await hasElevenLabsSpeechApiKey(),
+      protection: await getElevenLabsSpeechApiKeyProtection()
+    }
+  }
+
+  async setElevenLabsKey(apiKey: string): Promise<OpenAiSpeechKeyStatus> {
+    await saveVerifiedElevenLabsSpeechApiKey(apiKey)
+    return this.elevenLabsKeyStatus()
+  }
+
+  async clearElevenLabsKey(): Promise<OpenAiSpeechKeyStatus> {
+    await clearElevenLabsSpeechApiKey()
+    return this.elevenLabsKeyStatus()
   }
 
   private requireStore(): RuntimeStore {

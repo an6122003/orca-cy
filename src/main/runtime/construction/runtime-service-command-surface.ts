@@ -95,6 +95,9 @@ export type RuntimeServiceCommandSurface = {
   getOpenAiSpeechKeyStatus: RuntimeMobileSpeechCatalog['openAiKeyStatus']
   setOpenAiSpeechKey: RuntimeMobileSpeechCatalog['setOpenAiKey']
   clearOpenAiSpeechKey: RuntimeMobileSpeechCatalog['clearOpenAiKey']
+  getElevenLabsSpeechKeyStatus: RuntimeMobileSpeechCatalog['elevenLabsKeyStatus']
+  setElevenLabsSpeechKey: RuntimeMobileSpeechCatalog['setElevenLabsKey']
+  clearElevenLabsSpeechKey: RuntimeMobileSpeechCatalog['clearElevenLabsKey']
   startMobileDictation: RuntimeMobileDictationController['start']
   feedMobileDictation: RuntimeMobileDictationController['feed']
   finishMobileDictation: RuntimeMobileDictationController['finish']
@@ -238,6 +241,12 @@ export function installRuntimeServiceCommandSurface(
       speechOwners.loadMobileSpeech().then((speech) => speech.setOpenAiKey(apiKey)),
     clearOpenAiSpeechKey: () =>
       speechOwners.loadMobileSpeech().then((speech) => speech.clearOpenAiKey()),
+    getElevenLabsSpeechKeyStatus: () =>
+      speechOwners.loadMobileSpeech().then((speech) => speech.elevenLabsKeyStatus()),
+    setElevenLabsSpeechKey: (apiKey) =>
+      speechOwners.loadMobileSpeech().then((speech) => speech.setElevenLabsKey(apiKey)),
+    clearElevenLabsSpeechKey: () =>
+      speechOwners.loadMobileSpeech().then((speech) => speech.clearElevenLabsKey()),
     startMobileDictation: (params) =>
       speechOwners.loadMobileDictation().then((dictation) => dictation.start(params)),
     feedMobileDictation: (params) => {

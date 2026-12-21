@@ -5,6 +5,7 @@ import {
   DictationSetup,
   DictationStart,
   OpenAiSpeechKeySet,
+  ElevenLabsSpeechKeySet,
   SpeechModelAction,
   SpeechModelDelete,
   SpeechSetupRead
@@ -100,5 +101,26 @@ export const SPEECH_METHODS = [
     share: 'not-shared',
     params: null,
     handler: async (_params, { runtime }) => runtime.clearOpenAiSpeechKey()
+  }),
+  defineMethod({
+    name: 'speech.elevenLabsKey.status',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: null,
+    handler: async (_params, { runtime }) => runtime.getElevenLabsSpeechKeyStatus()
+  }),
+  defineMethod({
+    name: 'speech.elevenLabsKey.set',
+    permission: 'settings-write',
+    share: 'not-shared',
+    params: ElevenLabsSpeechKeySet,
+    handler: async (params, { runtime }) => runtime.setElevenLabsSpeechKey(params.apiKey)
+  }),
+  defineMethod({
+    name: 'speech.elevenLabsKey.clear',
+    permission: 'settings-write',
+    share: 'not-shared',
+    params: null,
+    handler: async (_params, { runtime }) => runtime.clearElevenLabsSpeechKey()
   })
 ]

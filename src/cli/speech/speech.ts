@@ -7,14 +7,19 @@ import { readApiKeyFromStdin } from '../arguments/stdin-api-key'
 
 type OpenAiSpeechKeyStatus = { configured: boolean; protection: string | null }
 
-function formatKeyStatus(status: OpenAiSpeechKeyStatus): string {
-  if (!status.configured) {
-    return 'No OpenAI key for voice dictation on this host.'
+function keyStatusFormatter(service: string): (status: OpenAiSpeechKeyStatus) => string {
+  return (status) => {
+    if (!status.configured) {
+      return `No ${service} key for voice dictation on this host.`
+    }
+    return status.protection === 'plaintext'
+      ? `${service} key saved on this host, unencrypted: this host cannot seal secrets.`
+      : `${service} key saved on this host.`
   }
-  return status.protection === 'plaintext'
-    ? 'OpenAI key saved on this host, unencrypted: this host cannot seal secrets.'
-    : 'OpenAI key saved on this host.'
 }
+
+const formatKeyStatus = keyStatusFormatter('OpenAI')
+const formatElevenLabsKeyStatus = keyStatusFormatter('ElevenLabs')
 
 export function readOpenAiKeyFromStdin(
   stdin?: AsyncIterable<unknown> & { isTTY?: boolean }
@@ -27,6 +32,14 @@ export function readOpenAiKeyFromStdin(
     },
     stdin
   )
+}
+
+function readElevenLabsKeyFromStdin(): Promise<string> {
+  return readApiKeyFromStdin({
+    name: 'an ElevenLabs key',
+    pipeExample: 'printf %s "$ELEVENLABS_API_KEY" | orca speech elevenlabs-key set',
+    maxLength: OPENAI_SPEECH_KEY_MAX_LENGTH
+  })
 }
 
 export async function callOpenAiKeyMethod(
@@ -62,5 +75,18 @@ export const SPEECH_HANDLERS: Record<string, CommandHandler> = {
   'speech openai-key clear': async ({ client, json }) => {
     const result = await callOpenAiKeyMethod(client, 'speech.openAiKey.clear')
     printResult(result, json, formatKeyStatus)
+  },
+  'speech elevenlabs-key status': async ({ client, json }) => {
+    const result = await callOpenAiKeyMethod(client, 'speech.elevenLabsKey.status')
+    printResult(result, json, formatElevenLabsKeyStatus)
+  },
+  'speech elevenlabs-key set': async ({ client, json }) => {
+    const apiKey = await readElevenLabsKeyFromStdin()
+    const result = await callOpenAiKeyMethod(client, 'speech.elevenLabsKey.set', { apiKey })
+    printResult(result, json, formatElevenLabsKeyStatus)
+  },
+  'speech elevenlabs-key clear': async ({ client, json }) => {
+    const result = await callOpenAiKeyMethod(client, 'speech.elevenLabsKey.clear')
+    printResult(result, json, formatElevenLabsKeyStatus)
   }
 }

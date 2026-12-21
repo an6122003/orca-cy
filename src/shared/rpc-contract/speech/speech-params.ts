@@ -104,3 +104,10 @@ export const OpenAiSpeechKeySet = lazyZodSchema(() =>
     apiKey: z.string().trim().min(1).max(OPENAI_SPEECH_KEY_MAX_LENGTH)
   })
 )
+
+/** Same cap as OpenAI's: an ElevenLabs key is about 50 characters. */
+export const ElevenLabsSpeechKeySet = lazyZodSchema(() =>
+  z.object({
+    apiKey: z.string().trim().min(1).max(OPENAI_SPEECH_KEY_MAX_LENGTH)
+  })
+)
