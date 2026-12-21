@@ -243,7 +243,11 @@ export class ActionPillWindow {
       this.hideTimer = null
       const window = this.live()
       if (window && this.count === 0) {
-        window.hide()
+        // Why not on macOS: a panel shown inactive again after hide() can get no frames, so the pill
+        // never draws. Transparent and passing clicks through, the empty window shows nothing.
+        if (process.platform !== 'darwin') {
+          window.hide()
+        }
         this.pointer.stop()
         this.takeClicks(false)
       }

@@ -6,17 +6,21 @@ import {
   foldedStage,
   settledStage,
   stageFor,
+  type PillPhase,
   type PillStage
 } from './action-pill-motion'
 
 // Long enough for the panel to fold back into the pill before its content goes.
 const SHEET_LINGER_MS = 320
+// macOS may send no frames to a window shown inactive after it was hidden; settle on a timer then.
+const SETTLE_FALLBACK_MS = 80
 
 /** Follows main's state, staging each change so the shape always animates from where it last drew. */
 export function usePillStage(
   api: Pick<ActionPillApi, 'getState' | 'onState'> | undefined
 ): PillStage {
   const [stage, setStage] = useState<PillStage>(NO_PILL_STAGE)
+  const [pending, setPending] = useState<PillPhase | null>(null)
   const latest = useRef(NO_PILL_STAGE)
   const commit = useCallback((next: PillStage): void => {
     latest.current = next
@@ -37,6 +41,7 @@ export function usePillStage(
       }
       const { stage: next, settle } = stageFor(latest.current, state)
       commit(next)
+      setPending(settle)
       if (settle === null) {
         return
       }
@@ -44,6 +49,7 @@ export function usePillStage(
       frame = requestAnimationFrame(() => {
         frame = requestAnimationFrame(() => {
           frame = null
+          setPending(null)
           commit(settledStage(latest.current, settle))
         })
       })
@@ -69,6 +75,19 @@ export function usePillStage(
       }
     }
   }, [api, commit])
+
+  // Why: a window macOS shows inactive after hiding it can get no frames, and the pill would stay
+  // drawn as hidden while something waits.
+  useEffect(() => {
+    if (pending === null) {
+      return
+    }
+    const timer = setTimeout(() => {
+      setPending(null)
+      commit(settledStage(latest.current, pending))
+    }, SETTLE_FALLBACK_MS)
+    return () => clearTimeout(timer)
+  }, [pending, commit])
 
   const folding = stage.sheet && stage.phase !== 'panel'
   useEffect(() => {
