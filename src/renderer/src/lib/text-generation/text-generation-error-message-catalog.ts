@@ -145,6 +145,12 @@ export const TEXT_GENERATION_ERROR_COPY: Record<
       TEXT_GENERATION_FAILURE_COPY.dictationReturnedNoText,
       values
     ),
+  dictationReplyNotACleanup: (values) =>
+    translate(
+      'sourceControl.textGeneration.errors.dictationReplyNotACleanup',
+      TEXT_GENERATION_FAILURE_COPY.dictationReplyNotACleanup,
+      values
+    ),
   commitMessageUnparseable: (values) =>
     translate(
       'sourceControl.textGeneration.errors.commitMessageUnparseable',
