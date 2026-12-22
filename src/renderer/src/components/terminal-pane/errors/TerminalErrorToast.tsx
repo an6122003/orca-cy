@@ -9,7 +9,6 @@ import {
   humanizeTerminalError
 } from './terminal-error-display'
 import { useEffect, useState } from 'react'
-import { ORCA_CY_REPO_URL } from '../../../../../shared/fork/orca-cy-identity'
 import { AlertTriangle, X } from 'lucide-react'
 import { useTranslate } from '@/i18n/use-translate'
 import { Button } from '@/components/ui/button'
@@ -206,7 +205,10 @@ export function TerminalErrorToast({
               'auto.components.terminal.pane.TerminalErrorToast.5c8ce20be6',
               'If this persists, please'
             )}{' '}
-            <a href={`${ORCA_CY_REPO_URL}/issues`} className="underline underline-offset-2">
+            <a
+              href="https://github.com/stablyai/orca/issues"
+              className="underline underline-offset-2"
+            >
               {t('auto.components.terminal.pane.TerminalErrorToast.a7e2fd2699', 'file an issue')}
             </a>
             .

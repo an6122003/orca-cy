@@ -6,7 +6,6 @@ import { getUpdateInstallBlockGuidance } from '../../maintenance/update-card/upd
 import type { SkillUpdateRun } from '../../skills/freshness/skill-update-run-store'
 import { updatedSkillsLabel } from '../../skills/freshness/skill-plan-op-copy'
 import type { AgentCliUpdateHostRow } from '../../../../../shared/agent-launch/installation/agent-cli-update-runs'
-import { ORCA_CY_PRODUCT_NAME } from '../../../../../shared/fork/orca-cy-identity'
 import type { AttentionUpdateFact } from './attention-summary'
 
 export type AttentionUpdateId = 'app' | 'servers' | 'wsl-runtime' | 'skills'
@@ -37,7 +36,7 @@ export function appUpdateNotice(
   if (status.state === 'error' && status.messageCode === 'releaseNotReady') {
     return null
   }
-  const name = ORCA_CY_PRODUCT_NAME
+  const name = t('statusBar.attention.orca', 'Orca')
   if (status.state === 'downloading') {
     const pct = Math.max(0, Math.min(100, Math.round(status.percent)))
     return {
@@ -46,9 +45,9 @@ export function appUpdateNotice(
       icon: <Download className={`${ICON} text-muted-foreground`} />,
       status: `${pct}%`,
       tooltip: t(
-        'statusBar.attention.appVersionDownloading',
-        '{{appName}} v{{version}} downloading… {{percent}}%',
-        { appName: name, version: status.version, percent: pct }
+        'auto.components.status.bar.UpdateStatusSegment.248ee5d8ef',
+        'Orca v{{value0}} downloading… {{value1}}%',
+        { value0: status.version, value1: pct }
       ),
       attention: false,
       count: 1
@@ -96,9 +95,9 @@ export function appUpdateNotice(
       icon: <CheckCircle2 className={`${ICON} text-status-success`} />,
       status: t('auto.components.status.bar.UpdateStatusSegment.57a29c3b0e', 'Update ready'),
       tooltip: t(
-        'statusBar.attention.appVersionReadyToInstall',
-        '{{appName}} v{{version}} ready to install',
-        { appName: name, version: readyVersion }
+        'auto.components.status.bar.UpdateStatusSegment.9d13213a56',
+        'Orca v{{value0}} ready to install',
+        { value0: readyVersion }
       ),
       attention: false,
       count: 1

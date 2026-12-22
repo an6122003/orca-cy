@@ -36,8 +36,8 @@ import {
 import { openHelpLink } from '../chrome/help-link-open'
 import { runWithFinally } from '@/lib/run-with-finally'
 import { appStoreActions } from '@/store/actions'
-import { ORCA_CY_ISSUES_URL as GITHUB_ISSUES_URL } from '../../../../../shared/fork/orca-cy-identity'
 
+const GITHUB_ISSUES_URL = 'https://github.com/stablyai/orca/issues/'
 const DISCORD_URL = 'https://discord.gg/fzjDKHxv8Q'
 const X_URL = 'https://x.com/orca_build'
 

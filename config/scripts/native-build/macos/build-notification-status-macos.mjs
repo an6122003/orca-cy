@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Embed target CFBundleIdentifier in __TEXT,__info_plist so later release/ad-hoc codesign preserves the identifier macOS uses for notification records (native/notification-status-macos/main.swift).
 import { execFileSync } from 'node:child_process'
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 
@@ -21,9 +21,7 @@ if (process.platform !== 'darwin') {
 }
 
 const args = process.argv.slice(2)
-const forkIdentityPath = path.join(repoRoot, 'src', 'shared', 'fork', 'orca-cy-identity.json')
-const bundleId =
-  readArg('--bundle-id') ?? JSON.parse(readFileSync(forkIdentityPath, 'utf8')).macAppId
+const bundleId = readArg('--bundle-id') ?? 'com.stablyai.orca'
 const outputPath = readArg('--output') ?? defaultOutputPath
 // Why: dev launches only need the host architecture; release builds ship a
 // universal binary matching the app's x64 + arm64 targets.

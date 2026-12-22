@@ -86,7 +86,7 @@ export function createGpuCrashDiagnosticsRecorder(): LazyGpuCrashDiagnosticsReco
 export function updateGpuAccelerationAboutPanel(): void {
   app.setAboutPanelOptions(
     createGpuAccelerationAboutPanelOptions({
-      appName: state.devInstanceIdentity?.name ?? app.name,
+      appName: app.name,
       appVersion: app.getVersion(),
       platform: process.platform,
       gpuFallbackActive: state.gpuFallbackActiveThisLaunch,

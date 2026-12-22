@@ -1,5 +1,4 @@
 import { compareAppVersions, isValidAppVersion } from '../app-lifecycle/identity/app-version'
-import { isOrcaCyReleaseVersion, ORCA_CY_RELEASE_REPO } from '../fork/orca-cy-identity'
 
 export type ReleaseChannel = 'stable' | 'rc' | 'hourly' | 'adhoc'
 
@@ -12,15 +11,10 @@ export const RELEASE_CHANNEL_LABELS: Readonly<Record<ReleaseChannel, string>> = 
   adhoc: 'Adhoc'
 }
 
-/** Orca Cy publishes only its cy releases; the other channels read its repo too and stay hidden. */
-export const HOURLY_RELEASE_REPO = ORCA_CY_RELEASE_REPO
-export const ADHOC_RELEASE_REPO = ORCA_CY_RELEASE_REPO
-/** Upstream Orca, still the source of release data assets (policies, agent-state rules, orcad). */
+/** Keep dev tags out of the 10-entry main releases feed, where hourlies would evict stable/RC updates. */
+export const HOURLY_RELEASE_REPO = 'stablyai/orca-hourly'
+export const ADHOC_RELEASE_REPO = 'stablyai/orca-adhoc'
 export const MAIN_RELEASE_REPO = 'stablyai/orca'
-/** Where this app's own updates are published. */
-export const APP_RELEASE_REPO = ORCA_CY_RELEASE_REPO
-/** Channels the fork publishes and offers. */
-export const OFFERED_RELEASE_CHANNELS: readonly ReleaseChannel[] = ['stable']
 
 /** The dev channels, each published to its own repo rather than the main one. */
 const DEDICATED_REPO_CHANNELS = ['hourly', 'adhoc'] as const
@@ -28,8 +22,8 @@ const DEDICATED_REPO_CHANNELS = ['hourly', 'adhoc'] as const
 export type DedicatedRepoChannel = (typeof DEDICATED_REPO_CHANNELS)[number]
 
 const CHANNEL_RELEASE_REPOS: Record<ReleaseChannel, string> = {
-  stable: APP_RELEASE_REPO,
-  rc: APP_RELEASE_REPO,
+  stable: MAIN_RELEASE_REPO,
+  rc: MAIN_RELEASE_REPO,
   hourly: HOURLY_RELEASE_REPO,
   adhoc: ADHOC_RELEASE_REPO
 }
@@ -69,9 +63,6 @@ export function isChannelSupportedOnPlatform(
   platform: NodeJS.Platform,
   arch?: string
 ): boolean {
-  if (!OFFERED_RELEASE_CHANNELS.includes(channel)) {
-    return false
-  }
   if (!hasDedicatedReleaseRepo(channel)) {
     return true
   }
@@ -165,9 +156,6 @@ export function getVersionChannel(version: string): ReleaseChannel | null {
   if (isAdhocVersion(normalized)) {
     return 'adhoc'
   }
-  if (isOrcaCyReleaseVersion(normalized)) {
-    return 'stable'
-  }
   // Why the dev channels are tested first: they are prereleases too, so this
   // catch-all would otherwise file every one of them under rc.
   return normalized.includes('-') ? 'rc' : 'stable'
@@ -182,7 +170,7 @@ export function publishesServerBuild(version: string): boolean {
 /** Dev tags need their publishing repo or links 404. Missing versions use the releases list; latest can fail during GitHub API degradation. */
 export function getReleaseNotesUrlForVersion(version: string | null): string {
   const channel = version ? getVersionChannel(version) : null
-  const repo = channel ? getReleaseRepoForChannel(channel) : APP_RELEASE_REPO
+  const repo = channel ? getReleaseRepoForChannel(channel) : MAIN_RELEASE_REPO
   return version
     ? `https://github.com/${repo}/releases/tag/v${normalizeTagToVersion(version)}`
     : `https://github.com/${repo}/releases`

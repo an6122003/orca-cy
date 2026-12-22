@@ -117,24 +117,20 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
     click: (_menuItem, window) => onOpenCrashReport(window)
   }
 
-  // macOS names About/Hide after app.name, which stays "Orca" for the data folder; say the shown name.
-  const appName = options.appMenuLabel ?? app.name
-  const aboutItem = labeledAppMenuRole('about', 'menu.aboutApp', 'About {{appName}}', { appName })
-
   const macAppMenu: Electron.MenuItemConstructorOptions = {
-    label: appName,
+    label: options.appMenuLabel ?? app.name,
     submenu: [
-      aboutItem,
+      labeledAppMenuRole('about', 'menu.about', 'About Orca'),
       checkForUpdatesItem,
       settingsItem,
       { type: 'separator' },
       labeledAppMenuRole('services', 'menu.services', 'Services'),
       { type: 'separator' },
-      labeledAppMenuRole('hide', 'menu.hideApp', 'Hide {{appName}}', { appName }),
+      labeledAppMenuRole('hide', 'menu.hide', 'Hide Orca'),
       labeledAppMenuRole('hideOthers', 'menu.hideOthers', 'Hide Others'),
       labeledAppMenuRole('unhide', 'menu.unhide', 'Show All'),
       { type: 'separator' },
-      ...createAppMenuQuitItems(options, appName)
+      ...createAppMenuQuitItems(options, options.appMenuLabel ?? app.name)
     ]
   }
 
@@ -296,7 +292,7 @@ function buildAndApplyMenu(options: RegisterAppMenuOptions): void {
         ? []
         : ([
             { type: 'separator' },
-            aboutItem,
+            labeledAppMenuRole('about', 'menu.about', 'About Orca'),
             checkForUpdatesItem
           ] satisfies Electron.MenuItemConstructorOptions[]))
     ]

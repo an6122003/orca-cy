@@ -19,7 +19,7 @@ describe('remotePairCommand', () => {
       '"%LOCALAPPDATA%\\Programs\\orca\\resources\\bin\\orca.exe" pair --address 100.101.7.8 || orca pair --address 100.101.7.8'
     )
     expect(remotePairCommand('macOS', '100.101.7.8')).toBe(
-      `sh -lc '"/Applications/Orca Cy.app/Contents/Resources/bin/orca" pair --address 100.101.7.8 || orca pair --address 100.101.7.8'`
+      "sh -lc '/Applications/Orca.app/Contents/Resources/bin/orca pair --address 100.101.7.8 || orca pair --address 100.101.7.8'"
     )
   })
 
@@ -31,7 +31,7 @@ describe('remotePairCommand', () => {
       '"%LOCALAPPDATA%\\Programs\\orca\\resources\\bin\\orca.exe" pair --mobile --address 100.64.0.10 || orca pair --mobile --address 100.64.0.10'
     )
     expect(remotePairCommand('macOS', '100.64.0.10', { mobile: true })).toBe(
-      `sh -lc '"/Applications/Orca Cy.app/Contents/Resources/bin/orca" pair --mobile --address 100.64.0.10 || orca pair --mobile --address 100.64.0.10'`
+      "sh -lc '/Applications/Orca.app/Contents/Resources/bin/orca pair --mobile --address 100.64.0.10 || orca pair --mobile --address 100.64.0.10'"
     )
     for (const os of ['linux', 'windows', 'macOS'] as const) {
       expect(remotePairCommand(os, '100.64.0.10', { mobile: true })).not.toContain('--relay')

@@ -1,14 +1,12 @@
-name: Orca Cy Windows and Linux release
+name: Orca Cy Windows and Linux build
 
-# Fork-only: builds unsigned Windows (x64) and Linux (x64) packages of this branch as an Orca Cy release
-# (version <package.json version>-cy.<N>, from the tag) and attaches them with their update manifests to
-# that tag's existing GitHub release, draft or published. Dispatch it from the commit the Mac release was
-# built from; the Mac files come from config/scripts/fork-release/release-mac.sh.
+# Fork-only: builds unsigned Windows (x64) and Linux (x64) packages of this branch and attaches them
+# to an existing GitHub release of this repo. The Mac build is made and uploaded from a Mac.
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Orca Cy release tag whose release gets the packages (e.g. v1.4.214-cy.5)
+        description: Existing release tag to attach the packages to (e.g. v1.4.214-cy.2)
         required: true
         type: string
       platforms:
@@ -45,18 +43,11 @@ jobs:
       ORCA_WINDOWS_SIGNING_PROVIDER: unsigned
       TAG: ${{ inputs.tag }}
     steps:
-      - name: Check the tag and its release
+      - name: Check the release exists
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: |
-          set -euo pipefail
-          if [[ ! "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+-cy\.(0|[1-9][0-9]*)$ ]]; then
-            echo "::error::$TAG is not an Orca Cy release tag (v<package.json version>-cy.<N>)"
-            exit 1
-          fi
-          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName >/dev/null
-          echo "ORCA_CY_RELEASE_VERSION=${TAG#v}" >> "$GITHUB_ENV"
+        run: gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json tagName >/dev/null
 
       - name: Speed up Windows checkout
         if: matrix.platform == 'windows'
@@ -68,11 +59,6 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-
-      # Fail before the long build if the tag is not for this commit's package.json version.
-      - name: Check the tag matches package.json
-        shell: bash
-        run: node -e "require('./config/scripts/fork-release/orca-cy-build-config.cjs').resolveOrcaCyReleaseVersion(process.env, require('./package.json').version)"
 
       - name: Install Linux packaging tools
         if: matrix.platform == 'linux'
@@ -119,7 +105,17 @@ jobs:
         shell: bash
         run: pnpm build:release
 
-      # The config names the files (Orca-Cy-<version>-…) and writes latest.yml / latest-linux.yml for them.
+      - name: Resolve build version
+        shell: bash
+        run: |
+          node --input-type=module -e "
+            const { getLocalBuildIdentity } = await import('./config/scripts/desktop-distribution/macos/build-mac-local.mjs')
+            const { commit, version } = getLocalBuildIdentity()
+            const { appendFileSync } = await import('node:fs')
+            appendFileSync(process.env.GITHUB_ENV, 'ORCA_BUILD_COMMIT=' + commit + '\nORCA_LOCAL_BUILD_VERSION=' + version + '\n')
+            console.log('version ' + version)
+          "
+
       - name: Package Windows installer
         if: matrix.platform == 'windows'
         env:
@@ -138,27 +134,19 @@ jobs:
           node config/scripts/native-build/node-addons/ensure-native-runtime.mjs --runtime=electron
           pnpm exec electron-builder --config config/electron-builder.config.cjs --linux AppImage deb --x64 --publish never
 
-      - name: Attach packages and update manifests to the release
+      - name: Attach packages to the release
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-          PLATFORM: ${{ matrix.platform }}
         run: |
           set -euo pipefail
-          version="$ORCA_CY_RELEASE_VERSION"
-          verify=config/scripts/fork-release/verify-orca-cy-release-files.mjs
-          if [[ "$PLATFORM" == windows ]]; then
-            installer="Orca-Cy-$version-windows-setup.exe"
-            # Installed Windows copies read stable.yml; latest.yml stays for pinned switches.
-            cp dist/latest.yml dist/stable.yml
-            node "$verify" dist latest.yml "$version" "$installer"
-            node "$verify" dist stable.yml "$version" "$installer"
-            files=("dist/$installer" "dist/$installer.blockmap" dist/latest.yml dist/stable.yml)
+          version="$(node -p "require('./package.json').version")"
+          mkdir -p upload
+          if [[ "${{ matrix.platform }}" == windows ]]; then
+            cp dist/orca-windows-setup.exe "upload/Orca-Cy-${version}-windows-x64-setup.exe"
           else
-            appimage="Orca-Cy-$version-linux.AppImage"
-            deb="Orca-Cy-$version-linux-amd64.deb"
-            node "$verify" dist latest-linux.yml "$version" "$appimage" "$deb"
-            files=("dist/$appimage" "dist/$deb" dist/latest-linux.yml)
+            cp dist/orca-linux.AppImage "upload/Orca-Cy-${version}-linux-x64.AppImage"
+            cp dist/orca-ide_*_amd64.deb "upload/Orca-Cy-${version}-linux-amd64.deb"
           fi
-          sha256sum "${files[@]}"
-          gh release upload "$TAG" "${files[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+          (cd upload && sha256sum * | tee ../checksums.txt)
+          gh release upload "$TAG" upload/* --repo "$GITHUB_REPOSITORY" --clobber

@@ -8,17 +8,11 @@ export function menuBarBuildIdentity(repoRoot) {
   for (const file of [
     'native/menu-bar-macos/main.swift',
     'config/scripts/native-build/macos/build-menu-bar-macos.mjs',
-    'src/shared/fork/orca-cy-identity.json',
     'config/scripts/native-build/macos/swift-cli-helper-macos.mjs'
   ]) {
     hash.update(readFileSync(path.join(repoRoot, file)))
   }
   return hash.digest('hex')
-}
-
-function readForkMacAppId(root) {
-  const identityPath = path.join(root, 'src/shared/fork/orca-cy-identity.json')
-  return JSON.parse(readFileSync(identityPath, 'utf8')).macAppId
 }
 
 export function menuBarAppFiles(appPath) {
@@ -33,12 +27,15 @@ export function buildDevMenuBarApp(parentAppPath, parentBundleId) {
   })
 }
 
-export function buildMenuBarApp({ appPath, bundleId, singleArch = false } = {}) {
+export function buildMenuBarApp({
+  appPath,
+  bundleId = 'com.stablyai.orca.menu-bar',
+  singleArch = false
+} = {}) {
   if (process.platform !== 'darwin') {
     return
   }
   const root = path.resolve(import.meta.dirname, '../../../..')
-  bundleId ??= `${readForkMacAppId(root)}.menu-bar`
   appPath ??= path.join(root, 'native/menu-bar-macos/.build/release/Orca Menu Bar.app')
   const version = JSON.parse(readFileSync(path.join(root, 'package.json'), 'utf8')).version.split(
     /[+-]/

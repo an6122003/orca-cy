@@ -1,6 +1,5 @@
 import { ipcMain, Notification, type BrowserWindow } from 'electron'
 import { QUIT_RENDERER_ACK_TIMEOUT_MS } from '../../../shared/app-lifecycle/shutdown/quit-teardown-deadline'
-import { ORCA_CY_PRODUCT_NAME } from '../../../shared/fork/orca-cy-identity'
 import { translateMain } from '../../i18n/main-i18n'
 import { canHideToSystemTray } from '../../tray/system-tray'
 import { cancelPendingTrayClose, requestTrayClose } from './pending-tray-close'
@@ -132,7 +131,7 @@ export function installMainWindowCloseLifecycle(args: {
     if (nativeSettings && nativeSettings.getUI().trayMinimizeNoticeShown !== true) {
       try {
         new Notification({
-          title: ORCA_CY_PRODUCT_NAME,
+          title: 'Orca',
           body: translateMain(
             'tray.minimizeNotice.body',
             'Orca is still running in the system tray'

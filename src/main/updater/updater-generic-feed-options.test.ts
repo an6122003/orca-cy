@@ -12,7 +12,7 @@ const { netRequestMock } = vi.hoisted(() => ({
 
 vi.mock('electron', () => ({ net: { fetch: vi.fn(), request: netRequestMock } }))
 
-const FEED_URL = 'https://github.com/an6122003/orca-cy/releases/download/v1.4.306-cy.1'
+const FEED_URL = 'https://github.com/stablyai/orca/releases/download/v1.4.306'
 
 describe('Windows bridge updater feed and readiness', () => {
   beforeEach(() => {
@@ -131,11 +131,11 @@ describe('Windows bridge updater feed and readiness', () => {
 
     const { probeRemoteServerTagReadiness } = await import('./releases/updater-release-readiness')
     await expect(
-      probeRemoteServerTagReadiness('v1.4.306-cy.1', { hostPlatform: 'win32' })
+      probeRemoteServerTagReadiness('v1.4.306', { hostPlatform: 'win32' })
     ).resolves.toEqual({ readiness: 'ready', daemonProtocolVersion: null })
     expect(probedUrls.sort()).toEqual([
-      'https://github.com/an6122003/orca-cy/releases/download/v1.4.306-cy.1/stable-arm64.yml',
-      'https://github.com/an6122003/orca-cy/releases/download/v1.4.306-cy.1/stable.yml'
+      'https://github.com/stablyai/orca/releases/download/v1.4.306/stable-arm64.yml',
+      'https://github.com/stablyai/orca/releases/download/v1.4.306/stable.yml'
     ])
   })
 })

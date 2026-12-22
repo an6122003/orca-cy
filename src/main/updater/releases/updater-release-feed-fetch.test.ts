@@ -7,15 +7,13 @@ vi.mock('../../network/http-client', () => ({
 
 import { fetchReleaseFeedTags } from './updater-release-feed-fetch'
 
-const FORK_RELEASES = 'https://github.com/an6122003/orca-cy/releases'
-const entry = (href: string, updated = '2026-12-01T10:00:00Z'): string =>
-  `<entry><updated>${updated}</updated><link href="${href}"/></entry>`
-const ENTRY = entry(`${FORK_RELEASES}/tag/v1.4.300-cy.1`)
+const ENTRY =
+  '<entry><updated>2026-12-01T10:00:00Z</updated><link href="https://github.com/stablyai/orca/releases/tag/v1.4.300"/></entry>'
 const encoder = new TextEncoder()
 
 const FEED = ['<feed>', ENTRY, '</feed>']
 const PARSED = [
-  { tag: 'v1.4.300-cy.1', version: '1.4.300-cy.1', releasedAt: Date.parse('2026-12-01T10:00:00Z') }
+  { tag: 'v1.4.300', version: '1.4.300', releasedAt: Date.parse('2026-12-01T10:00:00Z') }
 ]
 
 // Headers after firstByteMs, then one chunk every chunkGapMs; aborting errors the body like
@@ -112,30 +110,6 @@ describe('fetchReleaseFeedTags', () => {
     await vi.advanceTimersByTimeAsync(1_000)
     await expect(result).resolves.toEqual(PARSED)
     expect(mainHttpFetchMock).toHaveBeenCalledTimes(2)
-  })
-
-  it('reads the fork feed, keeps only its cy releases and lists them newest first', async () => {
-    const feed = [
-      '<feed>',
-      entry(`${FORK_RELEASES}/tag/v1.4.214-cy.5`),
-      entry(`${FORK_RELEASES}/tag/v1.4.220-cy.1`),
-      entry(`${FORK_RELEASES}/tag/v1.4.214-cy.10`),
-      entry(`${FORK_RELEASES}/tag/v1.4.221`),
-      entry(`${FORK_RELEASES}/tag/v1.4.221-rc.1`),
-      entry(`${FORK_RELEASES}/tag/v1.4.221-local.1797335919266.d2de760b2219`),
-      entry('https://github.com/stablyai/orca/releases/tag/v1.4.230-cy.1'),
-      '</feed>'
-    ]
-    mainHttpFetchMock.mockImplementation(feedResponse(feed, 0, 0))
-    const result = fetchReleaseFeedTags()
-    await vi.advanceTimersByTimeAsync(100)
-    const tags = await result
-    expect(mainHttpFetchMock).toHaveBeenCalledWith(`${FORK_RELEASES}.atom`, expect.anything())
-    expect(tags?.map((tag) => tag.tag)).toEqual([
-      'v1.4.220-cy.1',
-      'v1.4.214-cy.10',
-      'v1.4.214-cy.5'
-    ])
   })
 
   it('does not retry a client error and releases its body', async () => {

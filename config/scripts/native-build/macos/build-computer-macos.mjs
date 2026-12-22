@@ -15,10 +15,7 @@ const entitlementsPath = path.join(
   'build',
   'entitlements.computer-use.mac.plist'
 )
-const { macAppId } = JSON.parse(
-  readFileSync(path.join(repoRoot, 'src', 'shared', 'fork', 'orca-cy-identity.json'), 'utf8')
-)
-const bundleId = process.env.ORCA_COMPUTER_MACOS_BUNDLE_ID ?? `${macAppId}.computer-use`
+const bundleId = process.env.ORCA_COMPUTER_MACOS_BUNDLE_ID ?? 'com.stablyai.orca.computer-use'
 const displayName = 'Orca Computer Use'
 const signingIdentity = resolveSigningIdentity()
 const universalTriples = ['arm64-apple-macosx', 'x86_64-apple-macosx']

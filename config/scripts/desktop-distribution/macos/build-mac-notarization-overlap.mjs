@@ -140,11 +140,11 @@ export async function main(args = process.argv.slice(2)) {
     verify: (appPath) => {
       execFileSync('codesign', ['--verify', '--deep', '--strict', appPath], { stdio: 'inherit' })
       execFileSync('xcrun', ['stapler', 'validate', appPath], { stdio: 'inherit' })
-      // The Mac app id and executable may differ from the bundle's (Orca Cy.app runs `Orca`).
-      const macAppId = config.mac.appId ?? config.appId
-      const executable = config.mac.extendInfo.CFBundleExecutable ?? basename(appPath, '.app')
-      assertMacExecutableUuid(join(appPath, 'Contents', 'MacOS', executable), macAppId)
-      assertMacTerminalHostUuid(appPath, macAppId)
+      assertMacExecutableUuid(
+        join(appPath, 'Contents', 'MacOS', basename(appPath, '.app')),
+        config.appId
+      )
+      assertMacTerminalHostUuid(appPath, config.appId)
     },
     targets: new Map([
       [

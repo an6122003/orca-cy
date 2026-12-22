@@ -1,7 +1,6 @@
 import { createHash } from 'node:crypto'
 import path from 'node:path'
 import type { AppIdentity } from '../../../shared/app-lifecycle/identity/app-identity'
-import { ORCA_CY_PRODUCT_NAME } from '../../../shared/fork/orca-cy-identity'
 
 const BASE_APP_NAME = 'Orca'
 const BASE_APP_USER_MODEL_ID = 'com.stablyai.orca'
@@ -57,8 +56,7 @@ export function getDevInstanceIdentity(
 ): DevInstanceIdentity {
   if (!isDev) {
     return {
-      // Display only: app.setName keeps the package name's casing, which userData and Keychain follow.
-      name: ORCA_CY_PRODUCT_NAME,
+      name: BASE_APP_NAME,
       appName: BASE_APP_NAME,
       isDev: false,
       devLabel: null,

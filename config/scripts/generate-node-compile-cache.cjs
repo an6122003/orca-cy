@@ -79,9 +79,7 @@ function resolveGenerationCommandPrefix(
 
 function resolvePackagedExecutablePath({ appOutDir, platform, productFilename, executableName }) {
   if (platform === 'darwin') {
-    // Info.plist may name another executable than the bundle (Orca Cy.app keeps `Orca`).
-    const executable = executableName || productFilename
-    return join(appOutDir, `${productFilename}.app`, 'Contents', 'MacOS', executable)
+    return join(appOutDir, `${productFilename}.app`, 'Contents', 'MacOS', productFilename)
   }
   if (platform === 'win32') {
     return join(appOutDir, `${executableName || productFilename}.exe`)

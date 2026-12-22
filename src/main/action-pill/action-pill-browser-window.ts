@@ -1,7 +1,6 @@
 // The pill's BrowserWindow: frameless, transparent, always on top, hidden from screen capture, and
 // never focused until the person opens it (a macOS panel, so even then Orca is not activated).
 import { app, BrowserWindow, screen, type Display } from 'electron'
-import { ORCA_CY_PRODUCT_NAME } from '../../shared/fork/orca-cy-identity'
 import { desktopPreloadPath, desktopRendererHtmlPath } from '../window/desktop-bundle-paths'
 import { registerAppWindow } from '../window/app-window-registry'
 import { installPrivilegedWindowNavigationPolicy } from '../window/security/privileged-window-navigation'
@@ -50,7 +49,7 @@ export function createPillBrowserWindow(bounds: PillRect): BrowserWindow {
     // The frame reaches the screen's top edge, over the menu bar; without this macOS may constrain a
     // frameless window it orders in to below it, and the pill would sit lower than placed.
     enableLargerThanScreen: true,
-    title: ORCA_CY_PRODUCT_NAME,
+    title: 'Orca',
     ...(process.platform === 'darwin' ? { type: 'panel' } : {}),
     webPreferences: {
       preload: desktopPreloadPath(),

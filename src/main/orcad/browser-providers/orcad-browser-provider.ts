@@ -21,7 +21,6 @@ import {
 import { openServeBundlePark } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-park'
 import { ORCAD_BROWSER_PARK_LABEL } from '../../../shared/remote-runtime/serve-supervisor/serve-bundle-coordination'
 import { errorMessage } from '../../../shared/errors/error-message'
-import { ORCA_CY_PRODUCT_NAME } from '../../../shared/fork/orca-cy-identity'
 import { ORCA_SERVE_APPIMAGE_ENV } from '../../../shared/remote-runtime/serve-supervisor/orcad-server-launch-env'
 
 export type OrcadBrowserProvider = {
@@ -95,11 +94,10 @@ export function installedElectronCandidates(
 ): string[] {
   const joinPath = platform === 'win32' ? win32.join : posix.join
   if (platform === 'darwin') {
-    // Orca Cy's bundle first, then Orca's; both keep the `Orca` executable.
-    return [`${ORCA_CY_PRODUCT_NAME}.app`, 'Orca.app'].flatMap((bundle) => [
-      `/Applications/${bundle}/Contents/MacOS/Orca`,
-      joinPath(homePath, 'Applications', bundle, 'Contents', 'MacOS', 'Orca')
-    ])
+    return [
+      '/Applications/Orca.app/Contents/MacOS/Orca',
+      joinPath(homePath, 'Applications', 'Orca.app', 'Contents', 'MacOS', 'Orca')
+    ]
   }
   if (platform === 'win32') {
     return [

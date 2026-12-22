@@ -1,13 +1,11 @@
 import type { Plugin } from 'vite'
 import { createInheritedOrcaIdentityDropBanner } from './inherited-orca-identity-banner'
-import { LOCAL_BUILD_COMPATIBILITY_CONTRACT } from '../../src/shared/remote-runtime/orcad-distribution/local-build-compatibility-contract'
 
 const MAIN_RUNTIME_FILE_NAME = 'main-runtime.js'
 const MAIN_RUNTIME_MAP_FILE_NAME = `${MAIN_RUNTIME_FILE_NAME}.map`
 const MAIN_COMPILE_CACHE_DIRNAME = 'node-compile-cache'
 const GENERATE_COMPILE_CACHE_ENV = 'ORCA_GENERATE_COMPILE_CACHE'
-// Same folder main-compile-cache.ts prunes: ~/Library/Caches/<macOS bundle id>.
-const MACOS_COMPILE_CACHE_APP_ID = LOCAL_BUILD_COMPATIBILITY_CONTRACT.appId
+const MACOS_COMPILE_CACHE_APP_ID = 'com.stablyai.orca'
 
 /** Enable the shipped portable compile cache beside app.asar, or per-user cache on macOS, before requiring main-runtime.js. */
 export function createMainCompileCacheEnableBanner(): string {

@@ -19,11 +19,6 @@ describe('takesOrcaReleases', () => {
     expect(takesOrcaReleases()).toBe(true)
   })
 
-  it('takes them in a packaged Orca Cy release', () => {
-    electron.app.getVersion = () => '1.4.214-cy.5'
-    expect(takesOrcaReleases()).toBe(true)
-  })
-
   it('never takes them in a local build such as Orca Sessions', () => {
     electron.app.getVersion = () => '1.4.214-local.1797335919266.d2de760b2219'
     expect(takesOrcaReleases()).toBe(false)

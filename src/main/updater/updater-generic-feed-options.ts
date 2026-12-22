@@ -1,5 +1,4 @@
 import {
-  APP_RELEASE_REPO,
   hasDedicatedReleaseRepo,
   LEGACY_WINDOWS_ARM64_UPDATE_CHANNEL,
   WINDOWS_ARM64_UPDATE_CHANNEL,
@@ -7,9 +6,6 @@ import {
   type ReleaseChannel
 } from '../../shared/updater/release-channel'
 import { isWindowsArm64 } from '../windows-arm64'
-
-/** The latest published release, before a check resolves a concrete tag. */
-export const RELEASE_FEED_URL = `https://github.com/${APP_RELEASE_REPO}/releases/latest/download`
 
 type GenericUpdateFeedOptions = {
   provider: 'generic'

@@ -9,7 +9,6 @@ import { useAppStore } from '@/store/index'
 import { useAppStoreKey } from '@/store/use-app-store-keys'
 import { appStoreActions } from '@/store/actions'
 import { agentCliUpdateBusy } from '../../../../../shared/agent-launch/installation/agent-cli-update-runs'
-import { ORCA_CY_PRODUCT_NAME } from '../../../../../shared/fork/orca-cy-identity'
 import * as model from './sidebar-update-pill-model'
 
 const PILL =
@@ -156,7 +155,7 @@ export function SidebarUpdatePill() {
               onClick={openCard}
               className="truncate text-[13px] hover:underline"
             >
-              {ORCA_CY_PRODUCT_NAME}
+              {t('statusBar.attention.orca', 'Orca')}
             </button>
             <span className="ms-auto flex shrink-0 items-center gap-1.5">
               <span dir="ltr" className="text-2xs text-muted-foreground tabular-nums">

@@ -14,9 +14,8 @@ import {
 import type { GitHubProjectViewError } from '../../../../../shared/github/projects/project-result-types'
 import type { VisibleProjectTable } from './project-row-filtering'
 import { openAppHttpLink } from '@/lib/browser/navigation/app-http-link-open'
-import { ORCA_CY_REPO_URL } from '../../../../../shared/fork/orca-cy-identity'
 
-const ORCA_FEATURE_REQUEST_URL = `${ORCA_CY_REPO_URL}/issues/new`
+const ORCA_FEATURE_REQUEST_URL = 'https://github.com/stablyai/orca/issues/new'
 
 export function ProjectViewTabStrip({
   views,

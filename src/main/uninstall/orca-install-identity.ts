@@ -1,6 +1,5 @@
 import { access, readdir, readFile } from 'node:fs/promises'
 import { basename, dirname, join, posix, win32 } from 'node:path'
-import { ORCA_CY_MAC_APP_ID } from '../../shared/fork/orca-cy-identity'
 import type { OrcaUninstallInstallKind } from '../../shared/uninstall/orca-uninstall-types'
 
 export type OrcaInstallIdentity = {
@@ -24,8 +23,8 @@ export type OrcaInstallIdentityInput = {
   listDir?: (path: string) => Promise<string[]>
 }
 
-// Orca Cy ships its own bundle id; Orca's channels ship com.stablyai.orca. Both run ~/.orca's hooks.
-const ORCA_BUNDLE_IDS = [ORCA_CY_MAC_APP_ID, 'com.stablyai.orca']
+// Every channel (stable, RC, dev builds) ships this bundle id; see config/electron-builder.config.cjs.
+const ORCA_BUNDLE_ID = 'com.stablyai.orca'
 // Cask tokens from Casks/orca.rb and Casks/orca@rc.rb.
 const ORCA_CASKS = ['orca', 'orca@rc']
 const CASKROOMS = ['/opt/homebrew/Caskroom', '/usr/local/Caskroom']
@@ -63,7 +62,7 @@ async function otherMacBuild(
         continue
       }
       const plist = await input.readText(posix.join(bundle, 'Contents', 'Info.plist'))
-      if (plist && ORCA_BUNDLE_IDS.some((id) => plist.includes(`<string>${id}</string>`))) {
+      if (plist?.includes(`<string>${ORCA_BUNDLE_ID}</string>`)) {
         return basename(name, '.app')
       }
     }

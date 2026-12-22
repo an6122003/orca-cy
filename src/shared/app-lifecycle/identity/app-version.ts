@@ -1,5 +1,3 @@
-import { isOrcaCyReleaseVersion } from '../../fork/orca-cy-identity'
-
 type ParsedVersion = {
   core: [string, string, string]
   prerelease: string[]
@@ -35,8 +33,7 @@ export function parseCliVersion(output: string | null | undefined): string | nul
 
 export function isPrereleaseAppVersion(value: string): boolean {
   const parsed = parseVersion(value)
-  // Orca Cy's `-cy.N` releases are the fork's stable line, not prereleases.
-  return parsed !== null && parsed.prerelease.length > 0 && !isOrcaCyReleaseVersion(value)
+  return parsed !== null && parsed.prerelease.length > 0
 }
 
 export function isPerfPrereleaseAppVersion(value: string): boolean {

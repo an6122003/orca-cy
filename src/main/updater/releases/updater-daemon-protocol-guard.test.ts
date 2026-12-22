@@ -13,9 +13,8 @@ vi.mock('../../network/http-client', () => ({
 
 const ORIGINAL_PLATFORM = process.platform
 const ORIGINAL_ARCH = process.arch
-const RELEASES = 'https://github.com/an6122003/orca-cy/releases'
-// Below 1.4.281-cy.1 by semver (`cy` sorts before `hourly`), so that release still ranks newer.
-const HOURLY = '1.4.280-hourly.202611281800'
+const RELEASES = 'https://github.com/stablyai/orca/releases'
+const HOURLY = '1.4.281-hourly.202611281800'
 
 const LEGS = [
   { platform: 'darwin', arch: 'arm64', manifest: 'latest-mac.yml' },
@@ -100,11 +99,11 @@ describe.each(LEGS)('daemon protocol guard on $platform $arch', ({ platform, arc
     async (protocol) => {
       const urls = serveReleases(
         [
-          { tag: 'v1.4.281-cy.1', protocol },
-          { tag: 'v1.4.280-cy.1', protocol: null }
+          { tag: 'v1.4.281', protocol },
+          { tag: 'v1.4.280', protocol: null }
         ],
         manifest,
-        'v1.4.281-cy.1'
+        'v1.4.281'
       )
       const { fetchNewerReleaseTagsWithReadiness } = await import('./updater-prerelease-feed')
       const { fetchLatestStableReleaseTag } = await import('./updater-latest-stable-release')
@@ -115,15 +114,11 @@ describe.each(LEGS)('daemon protocol guard on $platform $arch', ({ platform, arc
             includePrerelease,
             runningDaemonProtocolVersion: 64
           })
-        ).resolves.toEqual({
-          tags: [],
-          state: 'no-newer',
-          daemonProtocolHeldTag: 'v1.4.281-cy.1'
-        })
+        ).resolves.toEqual({ tags: [], state: 'no-newer', daemonProtocolHeldTag: 'v1.4.281' })
       }
       await expect(fetchLatestStableReleaseTag(HOURLY, 64)).resolves.toEqual({
         tag: null,
-        daemonProtocolHeldTag: 'v1.4.281-cy.1'
+        daemonProtocolHeldTag: 'v1.4.281'
       })
       expect(urls.length).toBeGreaterThan(0)
       expect(urls.every((url) => url.endsWith(`/${manifest}`))).toBe(true)
@@ -133,11 +128,11 @@ describe.each(LEGS)('daemon protocol guard on $platform $arch', ({ platform, arc
   it('offers the first stable that carries the running protocol', async () => {
     serveReleases(
       [
-        { tag: 'v1.4.282-cy.1', protocol: 64 },
-        { tag: 'v1.4.281-cy.1', protocol: 63 }
+        { tag: 'v1.4.282', protocol: 64 },
+        { tag: 'v1.4.281', protocol: 63 }
       ],
       manifest,
-      'v1.4.282-cy.1'
+      'v1.4.282'
     )
     const { fetchNewerReleaseTagsWithReadiness } = await import('./updater-prerelease-feed')
     const { fetchLatestStableReleaseTag } = await import('./updater-latest-stable-release')
@@ -147,28 +142,26 @@ describe.each(LEGS)('daemon protocol guard on $platform $arch', ({ platform, arc
         includePrerelease: true,
         runningDaemonProtocolVersion: 64
       })
-    ).resolves.toEqual({ tags: ['v1.4.282-cy.1'], state: 'ready' })
-    await expect(fetchLatestStableReleaseTag(HOURLY, 64)).resolves.toEqual({
-      tag: 'v1.4.282-cy.1'
-    })
+    ).resolves.toEqual({ tags: ['v1.4.282'], state: 'ready' })
+    await expect(fetchLatestStableReleaseTag(HOURLY, 64)).resolves.toEqual({ tag: 'v1.4.282' })
   })
 
   it('keeps stable installs upgrading onto releases published before the field', async () => {
     serveReleases(
       [
-        { tag: 'v1.4.281-cy.1', protocol: null },
-        { tag: 'v1.4.280-cy.1', protocol: null }
+        { tag: 'v1.4.281', protocol: null },
+        { tag: 'v1.4.280', protocol: null }
       ],
       manifest,
-      'v1.4.281-cy.1'
+      'v1.4.281'
     )
     const { fetchNewerReleaseTagsWithReadiness } = await import('./updater-prerelease-feed')
 
     await expect(
-      fetchNewerReleaseTagsWithReadiness('1.4.280-cy.1', 1, {
+      fetchNewerReleaseTagsWithReadiness('1.4.280', 1, {
         includePrerelease: false,
         runningDaemonProtocolVersion: 63
       })
-    ).resolves.toEqual({ tags: ['v1.4.281-cy.1'], state: 'ready' })
+    ).resolves.toEqual({ tags: ['v1.4.281'], state: 'ready' })
   })
 })

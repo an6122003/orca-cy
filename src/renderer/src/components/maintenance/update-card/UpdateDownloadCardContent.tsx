@@ -1,5 +1,4 @@
 import { Minus } from 'lucide-react'
-import { ORCA_CY_PRODUCT_NAME } from '../../../../../shared/fork/orca-cy-identity'
 import type { ChangelogData } from '../../../../../shared/updater/update-status-types'
 import { getReleaseNotesUrlForVersion } from '../../../../../shared/updater/release-channel'
 import { UPDATER_FAILURE_COPY } from '../../../../../shared/updater/updater-failure-copy'
@@ -83,9 +82,8 @@ export function UpdateDownloadingContent({
       <p className="text-sm text-muted-foreground">
         {release
           ? release.description
-          : t('updates.appVersionDownloading', '{{appName}} v{{version}} is downloading.', {
-              appName: ORCA_CY_PRODUCT_NAME,
-              version
+          : t('auto.components.UpdateCard.93794ea932', 'Orca v{{value0}} is downloading.', {
+              value0: version
             })}
       </p>
       {showReleaseNotes && releaseNotesUrl && (
@@ -159,9 +157,9 @@ export function UpdateReadyToInstallContent({
                 { version }
               )
             : t(
-                'updates.appVersionDownloaded',
-                "{{appName}} v{{version}} is downloaded. Restart when you're ready.",
-                { appName: ORCA_CY_PRODUCT_NAME, version }
+                'auto.components.UpdateCard.6714206e5a',
+                "Orca v{{value0}} is downloaded. Restart when you're ready.",
+                { value0: version }
               )}
       </p>
       {automaticInstallHeld && (

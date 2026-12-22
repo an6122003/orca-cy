@@ -11,7 +11,7 @@ import {
 } from 'node:fs'
 import type * as NodeFs from 'node:fs'
 import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
+import { join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createMainCompileCacheEnableBanner } from '../../../config/build-plugins/main-cjs-entry-shim'
 import {
@@ -325,7 +325,7 @@ describe('pruneStaleMacMainCompileCaches', () => {
     const homeDir = join(root, 'home')
     const cacheRoot = resolveMacMainCompileCacheRoot(homeDir)
     const outsideDir = join(root, 'outside-keep')
-    const siblingAppDir = join(dirname(cacheRoot), 'ShipIt')
+    const siblingAppDir = join(homeDir, 'Library', 'Caches', 'com.stablyai.orca', 'ShipIt')
     mkdirSync(join(cacheRoot, '1.4.287'), { recursive: true })
     mkdirSync(join(cacheRoot, '1.4.288'), { recursive: true })
     mkdirSync(join(cacheRoot, '1.4.289'), { recursive: true })
@@ -373,7 +373,7 @@ describe('pruneStaleMacMainCompileCaches', () => {
     // Refuses to follow a symlinked cache root pointing outside Orca's cache folder.
     if (process.platform !== 'win32') {
       const symlinkHome = join(root, 'symlink-home')
-      const symlinkAppDir = dirname(resolveMacMainCompileCacheRoot(symlinkHome))
+      const symlinkAppDir = join(symlinkHome, 'Library', 'Caches', 'com.stablyai.orca')
       mkdirSync(symlinkAppDir, { recursive: true })
       symlinkSync(outsideDir, join(symlinkAppDir, MAIN_COMPILE_CACHE_DIRNAME))
       await pruneStaleMacMainCompileCaches({

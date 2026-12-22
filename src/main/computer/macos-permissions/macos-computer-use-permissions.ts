@@ -1,6 +1,5 @@
 import { spawn } from 'node:child_process'
 import { runProcess } from '@orca/process-host'
-import { ORCA_CY_MAC_APP_ID } from '../../../shared/fork/orca-cy-identity'
 import { assertTeamAllowsComputerUse } from '../computer-team-policy'
 import { RuntimeClientError } from '../runtime-client-error'
 import {
@@ -19,7 +18,7 @@ import type {
   ComputerUsePermissionStatusResult
 } from '../../../shared/computer/computer-use-permissions-types'
 
-const DEFAULT_COMPUTER_USE_BUNDLE_ID = `${ORCA_CY_MAC_APP_ID}.computer-use`
+const DEFAULT_COMPUTER_USE_BUNDLE_ID = 'com.stablyai.orca.computer-use'
 
 // One setup-helper spawn per 5s across every permission, on the monotonic clock; claimed synchronously.
 const SETUP_HELPER_LAUNCH_WINDOW_MS = 5_000

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
-  APP_RELEASE_REPO,
+  MAIN_RELEASE_REPO,
   WINDOWS_ARM64_UPDATE_CHANNEL,
   WINDOWS_X64_UPDATE_CHANNEL,
   getReleaseRepoForChannel,
@@ -26,7 +26,7 @@ describe('retired daily release channel', () => {
     expect(channel).toBe('rc')
     expect(channel && hasDedicatedReleaseRepo(channel)).toBe(false)
     expect(parseDevBuildStamp(legacyDailyVersion)).toBeNull()
-    expect(getReleaseRepoForChannel(channel ?? 'stable')).toBe(APP_RELEASE_REPO)
+    expect(getReleaseRepoForChannel(channel ?? 'stable')).toBe(MAIN_RELEASE_REPO)
   })
 
   it('still classifies the remaining dev channels', () => {

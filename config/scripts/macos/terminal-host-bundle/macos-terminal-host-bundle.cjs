@@ -1,4 +1,4 @@
-// The signed helper, under the app's own bundle id, that runs the terminal daemon on the pinned Node.
+// The signed `com.stablyai.orca` helper that runs the terminal daemon on the pinned Node.
 const { spawnSync } = require('node:child_process')
 const {
   chmodSync,
@@ -43,12 +43,9 @@ const LOAD_CALL = /\b(?:require|import)\(/g
 const LITERAL_ARGUMENT = /^\s*([`'"])([^`'"$]+)\1\s*\)/
 const LIPO_ARCH_TO_NODE_ARCH = { x86_64: 'x64', arm64: 'arm64' }
 
-// Info.plist names the main executable; Orca Cy keeps `Orca` inside `Orca Cy.app`.
+// electron-builder names the app bundle and its main executable after productFilename.
 function macAppExecutableName(appPath) {
-  return (
-    readPlist(join(appPath, 'Contents', 'Info.plist')).CFBundleExecutable ??
-    basename(appPath, '.app')
-  )
+  return basename(appPath, '.app')
 }
 
 /** Throws unless the helper executable carries the app's main-executable UUID for every CPU type. */
