@@ -1103,7 +1103,6 @@
       "workspaceListUnavailable": "Workspace list unavailable"
     },
     "agents": {
-      "sessions": "Sessions",
       "running": "Agents",
       "noSessions": "No computer paired",
       "searchAgents": "Search agents"

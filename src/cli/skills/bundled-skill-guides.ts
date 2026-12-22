@@ -977,6 +977,8 @@ const ORCA_CLI_BROWSER_REFERENCE_MARKDOWN = [
   "ORCA click --page <browserPageId> --element @e3 --json",
   "```",
   "",
+  "Bots run outside any workspace, so open a page of your own with `ORCA tab create --url '<url>' --json` and pass the `browserPageId` it prints as `--page <browserPageId>` on every command. Leave sign-in, passkey and payment steps to your owner: ask them to finish those in Orca. Plain API calls (curl) don't need the browser.",
+  "",
   "Choosing what to look at, cheapest first:",
   "",
   "- `snapshot --interactive` lists only controls and links with their refs, often under half the size of the whole tree. It leaves out page text, including error and status messages.",

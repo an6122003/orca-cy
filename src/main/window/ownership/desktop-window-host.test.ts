@@ -115,7 +115,7 @@ vi.mock('electron', () => ({
 }))
 vi.mock('../../i18n/main-i18n', () => ({
   translateMain: (_key: string, fallback: string, vars?: Record<string, string>) =>
-    vars ? fallback.replace('{{title}}', vars.title ?? '') : fallback
+    fallback.replace(/\{\{(\w+)\}\}/g, (_match, name: string) => vars?.[name] ?? '')
 }))
 vi.mock('../app-window-factory', () => ({
   openAppWindow: (opts: {
@@ -283,7 +283,7 @@ describe('createDesktopWindowHost without OrcaRuntimeService', () => {
       expect(opened).toBe(true)
       expect(host.windows.isLive('win-sec-1')).toBe(true)
       expect(host.windows.listRegisteredWindowKeys()).toEqual([MAIN_WINDOW_KEY, 'win-sec-1'])
-      expect(harness.openedWindows.get('win-sec-1')?.title).toBe('Override Title — Orca')
+      expect(harness.openedWindows.get('win-sec-1')?.title).toBe('Override Title — Orca Cy')
 
       const secWin = harness.openedWindows.get('win-sec-1')!.window
       const fakeEvent = asIpcInvokeEvent(mainWin.webContents)

@@ -17,8 +17,10 @@ import { withTeamSharingOn } from './team-share/team-sharing-switch.test-fixture
 
 // Trim before raising: static core stays at or under 11,000 chars (~2.75k tokens) per agent,
 // and at or under 9,400 chars when the bot has no wake connection.
-const MAX_STATIC_CHARS = 11_000
-const MAX_UNCONNECTED_STATIC_CHARS = 9_400
+// Orca Cy adds one line (the built-in browser), already cut to its guide's name; upstream leaves under 40 chars.
+const ORCA_CY_CHARS = 70
+const MAX_STATIC_CHARS = 11_000 + ORCA_CY_CHARS
+const MAX_UNCONNECTED_STATIC_CHARS = 9_400 + ORCA_CY_CHARS
 const WINDOWS_SANDBOX_HEADROOM = process.platform === 'win32' ? 400 : 0
 const SHARING_HEADROOM = 100
 

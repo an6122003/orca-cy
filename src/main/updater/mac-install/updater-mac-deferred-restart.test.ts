@@ -7,6 +7,7 @@ import { join } from 'node:path'
 import { app, powerMonitor } from 'electron'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type * as ShipItProcessListing from '../../../shared/desktop-distribution/macos/shipit-process-listing'
+import { LOCAL_BUILD_COMPATIBILITY_CONTRACT } from '../../../shared/remote-runtime/orcad-distribution/local-build-compatibility-contract'
 import { releaseSessionsForInstaller } from '../lifecycle/updater-installer-session-release'
 import { UpdaterSetup } from '../lifecycle/updater-setup'
 import { QUIT_AND_INSTALL_DELAY_MS } from '../lifecycle/updater-state'
@@ -24,7 +25,10 @@ vi.mock('node:fs/promises', async (original) => {
     run: (...args: Args) => Promise<Result>
   ) => {
     return async (...args: Args): Promise<Result> => {
-      if (fault.call === call && String(args[0]).includes('com.stablyai.orca.ShipIt')) {
+      if (
+        fault.call === call &&
+        String(args[0]).includes(`${LOCAL_BUILD_COMPATIBILITY_CONTRACT.appId}.ShipIt`)
+      ) {
         throw Object.assign(new Error(fault.code), { code: fault.code })
       }
       return run(...args)
@@ -68,8 +72,8 @@ vi.mock('./macos-update-running-instances', () => ({
 
 const requireHere = createRequire(import.meta.url)
 const electronId = createRequire(requireHere.resolve('electron-updater')).resolve('electron')
-const SHIPIT_RUNNING =
-  '/Applications/Orca.app/Contents/Frameworks/Squirrel.framework/Resources/ShipIt com.stablyai.orca.ShipIt /state'
+const SHIPIT_LABEL = `${LOCAL_BUILD_COMPATIBILITY_CONTRACT.appId}.ShipIt`
+const SHIPIT_RUNNING = `/Applications/Orca.app/Contents/Frameworks/Squirrel.framework/Resources/ShipIt ${SHIPIT_LABEL} /state`
 
 /** Squirrel.Mac as MacUpdater sees it. Electron announces the quit inside quitAndInstall, before closing windows. */
 class FakeSquirrel extends EventEmitter {
@@ -119,7 +123,7 @@ const { platform, execPath } = process
 
 beforeEach(async () => {
   home = mkdtempSync(join(tmpdir(), 'orca-mac-restart-'))
-  cache = join(home, 'Library', 'Caches', 'com.stablyai.orca.ShipIt')
+  cache = join(home, 'Library', 'Caches', SHIPIT_LABEL)
   coordination = join(home, 'Library', 'Application Support', 'orca', 'bundle-coordination')
   vi.stubEnv('HOME', home)
   vi.stubEnv('USERPROFILE', home)
