@@ -4,7 +4,7 @@ import type { RuntimeMobileSessionBrowserTab } from '../../../../shared/remote-r
  *  drove it last. */
 export type BrowserPageAgentRowFields = Pick<
   RuntimeMobileSessionBrowserTab,
-  'agentDriving' | 'agentSessionId'
+  'agentDriving' | 'agentDrivingActivityId' | 'agentSessionId'
 >
 
 /** The chat whose agent last drove each page. It outlives the agent's idle window, so a phone
@@ -32,10 +32,14 @@ export class BrowserAgentPageSessions {
     this.byPage.delete(browserPageId)
   }
 
-  rowFields(browserPageId: string, driving: boolean): BrowserPageAgentRowFields {
+  /** `agentDrivingActivityId` is set only while an agent drives the page. */
+  rowFields(
+    browserPageId: string,
+    agentDrivingActivityId: string | undefined
+  ): BrowserPageAgentRowFields {
     const agentSessionId = this.byPage.get(browserPageId)
     return {
-      ...(driving ? { agentDriving: true as const } : {}),
+      ...(agentDrivingActivityId ? { agentDriving: true as const, agentDrivingActivityId } : {}),
       ...(agentSessionId ? { agentSessionId } : {})
     }
   }

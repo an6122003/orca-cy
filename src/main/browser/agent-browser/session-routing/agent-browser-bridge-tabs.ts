@@ -134,8 +134,8 @@ export abstract class AgentBrowserBridgeTabs extends AgentBrowserBridgeState {
   ): { loading: boolean; canGoBack: boolean; canGoForward: boolean } | null {
     return this.browserManager.getBrowserPageNavigationState(browserPageId)
   }
-  /** A server page's sound and agent fields (the mark and the chat that drove it last), which its
-   *  session row carries only when set. */
+  /** A server page's sound and agent fields (the mark, its activity, and the chat that drove it
+   *  last), which its session row carries only when set. */
   getPageRowFields(browserPageId: string): Partial<RuntimeMobileSessionBrowserTab> {
     return {
       ...this.browserManager.getBrowserPageAudioRowFields(browserPageId),
@@ -186,12 +186,11 @@ export abstract class AgentBrowserBridgeTabs extends AgentBrowserBridgeState {
         this.browserManager.unregisterGuest(tabId)
         continue
       }
-      if (firstLiveWcId === null) {
-        firstLiveWcId = wcId
-      }
+      firstLiveWcId ??= wcId
       const openerBrowserPageId = popupOpeners.get(tabId)
       const loadError = this.browserManager.getBrowserPageLoadError(tabId)
       const certificateFailure = this.browserManager.getBrowserPageCertificateFailure(tabId)
+      const httpStatus = this.browserManager.getBrowserPageHttpStatus(tabId)
       result.push(
         redactBrowserMetadata({
           browserPageId: tabId,
@@ -201,6 +200,7 @@ export abstract class AgentBrowserBridgeTabs extends AgentBrowserBridgeState {
           url: loadError?.validatedUrl ?? wc.getURL() ?? '',
           title: wc.getTitle() ?? '',
           active: tabId === routedPageId,
+          ...(httpStatus !== null ? { httpStatus } : {}),
           loadError,
           certificateFailure,
           ...(openerBrowserPageId ? { openerBrowserPageId } : {})

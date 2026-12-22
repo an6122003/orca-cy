@@ -7,6 +7,7 @@ const chat: MobileSessionTab = {
   id: 'agent-session:chat-a',
   title: 'Chat',
   sessionId: 'chat-a',
+  agent: 'claude',
   isActive: false
 }
 const page: MobileSessionTab = {

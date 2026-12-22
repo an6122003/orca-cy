@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type ReactElement } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   Alert,
   Animated as ScrollAnimated,
@@ -9,7 +9,7 @@ import {
   type StyleProp,
   type ViewStyle
 } from 'react-native'
-import { ChevronDown } from 'lucide-react-native'
+import { ChevronDown, SquareTerminal } from 'lucide-react-native'
 import type { HostProfile } from '../../host-catalog/host-profile'
 import { useHostDisplay } from '../../host-descriptors/use-host-display'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
@@ -20,6 +20,7 @@ import { triggerSelection } from '../../platform/haptics/haptics'
 import { spacing, type } from '../../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../../theme/themed-styles'
 import { useMobileColors } from '../../theme/use-mobile-color-scheme'
+import { MobileHomeTabEmpty } from './MobileHomeTabEmpty'
 import type { MobileHomeTabTitleState } from './MobileHomeTabHeader'
 
 // The Agents tab's Sessions view: each computer's Sessions list as its sidebar shows it, cloud
@@ -100,6 +101,20 @@ function HostSessions(props: {
   )
 }
 
+function NoComputerPaired() {
+  const t = useMobileTranslation()
+  const styles = useThemedStyles(stylesSheet)
+  return (
+    <View style={styles.empty}>
+      <MobileHomeTabEmpty
+        icon={SquareTerminal}
+        title={t('home.agents.noSessions', 'No computer paired')}
+        message={t('homeSessions.pairComputer', 'Pair a computer to see its sessions here.')}
+      />
+    </View>
+  )
+}
+
 export function MobileHomeSessionsList(props: {
   hosts: readonly HostProfile[]
   /** More than one computer shows: each one's sessions carry its name. */
@@ -107,7 +122,8 @@ export function MobileHomeSessionsList(props: {
   search: string
   active: boolean
   tabTitle: MobileHomeTabTitleState
-  empty: ReactElement | null
+  /** The paired computers are read; until then an empty list says nothing. */
+  loaded: boolean
   contentContainerStyle: StyleProp<ViewStyle>
 }) {
   const styles = useThemedStyles(stylesSheet)
@@ -139,7 +155,7 @@ export function MobileHomeSessionsList(props: {
       }
     >
       {props.hosts.length === 0
-        ? props.empty
+        ? props.loaded && <NoComputerPaired />
         : props.hosts.map((host) => (
             <HostSessions
               key={host.id}
@@ -156,6 +172,7 @@ export function MobileHomeSessionsList(props: {
 
 const stylesSheet = themedStyleSheet((colors) => ({
   content: { paddingTop: spacing.xs },
+  empty: { paddingHorizontal: spacing.lg },
   host: { paddingHorizontal: spacing.sm, paddingBottom: spacing.lg },
   hostHeader: {
     flexDirection: 'row',

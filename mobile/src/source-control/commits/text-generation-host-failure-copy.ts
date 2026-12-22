@@ -15,6 +15,12 @@ export const TEXT_GENERATION_HOST_FAILURE_COPY = {
       'Generated branch name was empty after sanitization.',
       values
     ),
+  dictationReplyNotACleanup: (values) =>
+    translate(
+      'sourceControl.textGenerationFailure.dictationReplyNotACleanup',
+      '{{agent}} changed what you said, so your words were kept as heard.',
+      values
+    ),
   dictationReturnedNoText: (values) =>
     translate(
       'sourceControl.textGenerationFailure.dictationReturnedNoText',

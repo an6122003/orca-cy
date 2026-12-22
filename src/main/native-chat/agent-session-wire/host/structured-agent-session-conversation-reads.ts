@@ -47,14 +47,18 @@ type ReadContext = {
   seal: (id: string) => void
   clientDelivery: Pick<
     StructuredAgentSessionClientDelivery,
-    'readCommandsSettled' | 'subscribers' | 'readChildWork' | 'backgroundWork'
+    'readCommandsSettled' | 'subscribers' | 'readChildWork' | 'backgroundWork' | 'childWorkOpen'
   >
   /** Opens chats at rest; its idle sweep stops a shown chat's idle agent so an import can run. */
   lifetime: Pick<StructuredAgentSessionConversationLifetime, 'conversation'> & {
     idleSweep?: Pick<StructuredAgentSessionIdleSweep, 'release'>
   }
   publishStatus: (id: string) => void
-  runtimeState: Pick<StructuredAgentSessionHostRuntimeState, 'startFlights' | 'currentEventSink'>
+  retireIdleChild?: StructuredAgentSessionIdleSweep['retireIdleChild']
+  runtimeState: Pick<
+    StructuredAgentSessionHostRuntimeState,
+    'startFlights' | 'currentEventSink' | 'hasDeliveryWork' | 'acquireAborts' | 'hasPendingIngress'
+  >
 }
 
 /** Readers share the conversation owner; inventory never founds a journal or prepares a provider. */

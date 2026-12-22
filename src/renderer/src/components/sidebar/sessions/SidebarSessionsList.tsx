@@ -104,7 +104,8 @@ export default function SidebarSessionsList({
       repos,
       allWorktrees,
       workspaceId: activeWorktreeId,
-      resumeTargetState
+      resumeTargetState,
+      getSessionPaneOwnerWorkspaceId: paneActions.getSessionPaneOwnerWorkspaceId
     })
   const launchActions = useAiVaultSessionLaunchActions({
     activeWorktree: activeWorktree ?? null,

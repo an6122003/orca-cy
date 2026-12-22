@@ -1,9 +1,9 @@
 import { useSyncExternalStore } from 'react'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 
-// What the Agents tab shows: each computer's sessions (as its sidebar does by default) or the
-// agents running across them. Kept on this phone.
-export type HomeAgentsMode = 'sessions' | 'agents'
+// What the Sessions tab shows: each computer's sessions (as its sidebar does by default), the
+// agents running across them, or their workspaces. Kept on this phone.
+export type HomeAgentsMode = 'sessions' | 'agents' | 'workspaces'
 
 const STORAGE_KEY = 'orca.home.agentsMode'
 
@@ -19,7 +19,7 @@ function load(): void {
   loading ??= AsyncStorage.getItem(STORAGE_KEY)
     .then((raw) => {
       // A pick made before the read landed wins over the stored one.
-      if (mode === null && (raw === 'sessions' || raw === 'agents')) {
+      if (mode === null && (raw === 'sessions' || raw === 'agents' || raw === 'workspaces')) {
         mode = raw
         notify()
       }

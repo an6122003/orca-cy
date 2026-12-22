@@ -25,6 +25,7 @@ export function headlessBrowserTabsUnchanged(
       tab.audioMuted === prev.audioMuted &&
       tab.agentDriving === prev.agentDriving &&
       tab.agentSessionId === prev.agentSessionId &&
+      tab.agentDrivingActivityId === prev.agentDrivingActivityId &&
       tab.browserProfileId === prev.browserProfileId &&
       tab.executionHostKey === prev.executionHostKey &&
       ((tab.placement === undefined && prev.placement === undefined) ||

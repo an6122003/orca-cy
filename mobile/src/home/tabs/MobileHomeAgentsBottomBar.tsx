@@ -15,6 +15,7 @@ import type { HostProfile } from '../../host-catalog/host-profile'
 import { SwitchRow } from '../../host-screen/workspace-options/workspace-option-rows'
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import { spacing } from '../../theme/mobile-theme'
+import type { HomeSessionsSegment } from './use-home-sessions-segment'
 
 type FilterProps = {
   /** Group by Computer is offered only with more than one. */
@@ -38,11 +39,11 @@ export function MobileHomeAgentsBottomBar({
   onQueryChange,
   onCoveredHeightChange,
   onNewWorkspace,
-  placeholder,
+  segment,
   ...filters
 }: FilterProps & {
-  /** The field's hint; "Search agents" by default. */
-  placeholder?: string
+  /** The list the field searches. */
+  segment: HomeSessionsSegment
   query: string
   onQueryChange: (query: string) => void
   onCoveredHeightChange: (height: number) => void
@@ -57,7 +58,11 @@ export function MobileHomeAgentsBottomBar({
       <BottomSearchBar
         value={query}
         onChangeText={onQueryChange}
-        placeholder={placeholder ?? t('agents.search.placeholder', 'Search agents')}
+        placeholder={
+          segment === 'agents'
+            ? t('home.agents.searchAgents', 'Search agents')
+            : t('homeSessions.search', 'Search sessions')
+        }
         // The tab bar under it already keeps clear of the home indicator.
         bottomInset={0}
         leading={{

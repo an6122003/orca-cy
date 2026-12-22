@@ -1,6 +1,5 @@
-// Refreshes an already-open idle conversation from external provider history without starting
-// a provider child or holding the conversation serialization lane across filesystem I/O.
-
+import type { StructuredAgentSessionTaskQueue } from './structured-agent-session-task-queue'
+import { releaseStaleChild } from './structured-agent-session-idle-child-history-refresh'
 import { activeProviderContext } from '../../../../shared/agent-session/conversation-context/agent-session-provider-context'
 import type {
   AgentSessionConversationView,
@@ -65,9 +64,17 @@ export function buildAtRestAuthorityCheck(
 }
 
 export type RefreshOpenAtRestHistoryContext = {
+  tasks?: StructuredAgentSessionTaskQueue
+  clientDelivery?: { childWorkOpen: (id: string) => boolean }
   deps: Pick<StructuredAgentSessionConversationOpenDeps, 'store' | 'logger' | 'agents'>
   sessions: Map<string, StructuredAgentSessionHostSession>
   isStarting: (id: string) => boolean
+  runtimeState?: {
+    hasDeliveryWork?: (id: string) => boolean
+    hasPendingIngress?: (id: string) => boolean
+    acquireAborts?: { has: (id: string) => boolean }
+  }
+  retireIdleChild?: StructuredAgentSessionIdleSweep['retireIdleChild']
   signal?: AbortSignal
 }
 
@@ -76,22 +83,32 @@ export async function refreshOpenStructuredAgentSessionAtRestHistory(
   sessionId: string
 ): Promise<void> {
   const session = context.sessions.get(sessionId)
-  const record = session ? context.deps.store.getConversation(sessionId) : null
+  let record = session ? context.deps.store.getConversation(sessionId) : null
   if (!session || !record) {
     return
   }
   const adapter = context.deps.agents?.registration(record.provider)?.adapter
   if (
     !adapter?.reconcileAtRestHistory ||
-    session.child ||
     context.isStarting(sessionId) ||
     keptRunningProviderRelayPid(sessionId) !== null ||
-    isRewindInFlight(record) ||
-    !isOwnerObservationAtRest(record.ownerObservation)
+    isRewindInFlight(record)
   ) {
     return
   }
-  if (await structuredAgentSessionKeptAtOpen(record)) {
+  if (session.child) {
+    if (!adapter.proveExternalHistoryAdvance) {
+      return
+    }
+    record = await releaseStaleChild(context, session, record, adapter.proveExternalHistoryAdvance)
+    if (!record) {
+      return
+    }
+  }
+  if (
+    !isOwnerObservationAtRest(record.ownerObservation) ||
+    (await structuredAgentSessionKeptAtOpen(record))
+  ) {
     return
   }
   const assertCurrent = buildAtRestAuthorityCheck(context.deps.store, record, () => {
@@ -130,7 +147,9 @@ export async function refreshOpenStructuredAgentSessionAtRestHistory(
 export function scheduleOpenStructuredAgentSessionAtRestHistory(
   context: () => Omit<RefreshOpenAtRestHistoryContext, 'isStarting' | 'signal'> & {
     sessions: Pick<StructuredAgentSessionConversations, 'observeConversationPublications'>
-    runtimeState: { startFlights: { has: (id: string) => boolean } }
+    runtimeState: NonNullable<RefreshOpenAtRestHistoryContext['runtimeState']> & {
+      startFlights: { has: (id: string) => boolean }
+    }
     /** Its idle sweep stops a shown chat's agent when it holds no work, so turns another app
      *  added can import. */
     lifetime: { idleSweep?: Pick<StructuredAgentSessionIdleSweep, 'release'> }
@@ -139,9 +158,9 @@ export function scheduleOpenStructuredAgentSessionAtRestHistory(
   const scheduler = createStructuredAgentSessionAtRestHistoryScheduler({
     logger: () => context().deps.logger,
     run: (sessionId, signal) => {
-      const { deps, sessions, runtimeState } = context()
+      const ctx = context()
       return refreshOpenStructuredAgentSessionAtRestHistory(
-        { deps, sessions, isStarting: (sid) => runtimeState.startFlights.has(sid), signal },
+        { ...ctx, isStarting: (sid) => ctx.runtimeState.startFlights.has(sid), signal },
         sessionId
       )
     },

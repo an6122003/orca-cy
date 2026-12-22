@@ -15,6 +15,7 @@ import {
 import { browserPopupPageId, browserPopupPageWebContentsId } from '../popups/browser-popup-page-id'
 import { readGuestNavigationState } from '../navigation/browser-guest-navigation-state'
 import type { BrowserPageAgentRowFields } from '../page-activity/browser-agent-page-sessions'
+import { httpStatusPathKey } from './navigation/browser-main-frame-navigation'
 
 export abstract class BrowserManagerQueries extends BrowserManagerRegistration {
   /** A window page's row fields changed: main-written rows take them (layout-owner path). */
@@ -198,6 +199,19 @@ export abstract class BrowserManagerQueries extends BrowserManagerRegistration {
       : (this.loadErrorsByGuestId.get(webContentsId) ?? null)
   }
 
+  getBrowserPageHttpStatus(browserPageId: string): number | null {
+    const webContentsId = this.pageWebContentsId(browserPageId)
+    const entry =
+      webContentsId === undefined ? undefined : this.httpStatusByGuestId.get(webContentsId)
+    const guest =
+      entry && webContentsId !== undefined ? webContents.fromId(webContentsId) : undefined
+    if (!entry || !guest || guest.isDestroyed()) {
+      return null
+    }
+    // Same-document route changes to another path no longer describe the committed HTTP response.
+    return httpStatusPathKey(guest.getURL()) === entry.pathKey ? entry.status : null
+  }
+
   getBrowserPageRemoteTabFaviconUrl(browserPageId: string): string | null {
     const webContentsId = this.pageWebContentsId(browserPageId)
     return webContentsId === undefined
@@ -219,10 +233,12 @@ export abstract class BrowserManagerQueries extends BrowserManagerRegistration {
   /** The agent mark while an agent drives the page, and the chat whose agent drove it last; both
    *  only when set, so older readers see none. */
   getBrowserPageAgentRowFields(browserPageId: string): BrowserPageAgentRowFields {
-    return this.agentActivity.sessions.rowFields(
-      browserPageId,
-      this.isAgentUsingPage(browserPageId)
-    )
+    const activityId = this.getAgentActivityId(browserPageId)
+    return this.agentActivity.sessions.rowFields(browserPageId, activityId)
+  }
+
+  getAgentActivityId(browserPageId: string): string | undefined {
+    return this.agentActivity.activeId(browserPageId)
   }
 
   /** Session rows carry sound flags only when set, so silent pages and older readers see none. */

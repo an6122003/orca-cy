@@ -37,7 +37,10 @@ import {
 import { noteClaudeMcpConfigRefused } from '../../../mcp-servers/mcp-agent-problems'
 import type { ClaudeCliFlagSupport } from '../../cli-capabilities/claude-cli-flag-support'
 import { resolveClaudeLaunchFlags } from './claude-structured-launch-flags'
-import { claudeRemoteLaunch } from '../../../claude-remote/claude-remote-launch'
+import {
+  claudeLaunchProgramDeps,
+  claudeRemoteLaunch
+} from '../../../claude-remote/claude-remote-launch'
 import { withNativeChatVisualsEnv } from '../../../native-chat/conversation-files/native-chat-visuals-delivery'
 import {
   claudeLastLaunchedHome,
@@ -86,6 +89,8 @@ export type ClaudeStructuredLaunchPartDeps = {
   cliFlags?: Pick<ClaudeCliFlagSupport, 'check'>
   /** This host's setting for suggested next prompts, read at each spawn; absent means off. */
   promptSuggestions?: () => boolean
+  /** This host's opt-in to background compaction, read at each spawn. */
+  backgroundCompaction?: () => boolean
   /** Whether Claude wrote a transcript for this id; defaults to the transcript resolver. */
   hasTranscript?: (input: {
     providerSessionId: string
@@ -146,14 +151,7 @@ export function claudeStructuredLaunchPart(
     // A session running on another computer is reached through Orca's relay, not a local CLI.
     const remote = await claudeRemoteLaunch(providerSessionId)
     const envDeps: ClaudeEnvDeps & Pick<ClaudeStructuredLaunchPartDeps, 'resolveAuthPolicy'> = {
-      ...(remote
-        ? { resolveCommand: () => remote.command }
-        : deps.resolveCommand
-          ? { resolveCommand: deps.resolveCommand }
-          : {}),
-      resolveEnv: remote
-        ? () => ({ ...basis.launchEnv(), ...remote.env })
-        : () => basis.launchEnv(),
+      ...claudeLaunchProgramDeps(remote, deps.resolveCommand, () => basis.launchEnv()),
       resolveInheritedEnv: basis.baseEnvironment,
       refreshEnvironmentAfterMiss: basis.refreshAfterMissingProgram,
       resolveWorkingDirectory: () => cwd,
@@ -209,15 +207,15 @@ export function claudeStructuredLaunchPart(
       hasTranscript,
       followDesktopSelection
     }
-    const resumes = async (claudeConfigDir: string): Promise<boolean> =>
-      (head !== null || active.pendingClear) &&
-      (await claudeLaunchResumesTranscript({
+    const resumes = (claudeConfigDir: string): Promise<boolean> =>
+      claudeLaunchResumesTranscript({
         ...resumeCheck,
         leafUuid,
         providerSessionId,
         claudeConfigDir,
+        cwdBucketOnly: head === null && !active.pendingClear,
         ephemeral: basis.readOnly !== null
-      }))
+      })
     // Fixed homes can be checked before the final account-routing recheck.
     const resumedWithoutRouter =
       router || followDesktopSelection ? undefined : await resumes(accountHome.path)
@@ -235,7 +233,9 @@ export function claudeStructuredLaunchPart(
           {
             ...withClaudeArtifactChoice(base, sources.overlay, deps.artifactTool?.() ?? false),
             // The turn translator relies on Claude's authoritative idle frame when no result arrives.
-            [CLAUDE_SESSION_STATE_EVENTS_ENV]: '1'
+            [CLAUDE_SESSION_STATE_EVENTS_ENV]: '1',
+            CLAUDE_CODE_ENABLE_BG_SHELL_PRESSURE_REAP:
+              base.CLAUDE_CODE_ENABLE_BG_SHELL_PRESSURE_REAP ?? '1'
           },
           visuals?.visuals ?? null
         ),
@@ -268,7 +268,12 @@ export function claudeStructuredLaunchPart(
     const delivered = await deliverHostMcpServers(record.sessionId, 'Claude Code', offered, () =>
       claudeOwnServerNames(launchEnv.CLAUDE_CONFIG_DIR?.trim() || null, cwd)
     )
-    void forgetClaudeNeedsAuth(launchHome, delivered.hostNames)
+    if (!refused.mcpConfig) {
+      void forgetClaudeNeedsAuth(
+        launchHome,
+        delivered.servers.map((server) => server.name)
+      )
+    }
     return {
       launch: {
         pathToClaudeCodeExecutable: command,
@@ -301,6 +306,9 @@ export function claudeStructuredLaunchPart(
           deps.cliFlags ? deps.cliFlags.check(flag, probeLaunch, ...budget) : 'unknown',
         continuesChain,
         readOnly: basis.readOnly,
+        ...(deps.backgroundCompaction !== undefined
+          ? { backgroundCompaction: deps.backgroundCompaction() }
+          : {}),
         // A token this app's tool relay issued for this run ends with it, so the agent does too.
         ...(delivered.appBound ? { appBoundGrants: true as const } : {}),
         ...(sources.configuredProgram ? { configuredProgram: sources.configuredProgram } : {}),

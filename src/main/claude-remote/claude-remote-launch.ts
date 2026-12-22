@@ -10,6 +10,7 @@ import {
   CLAUDE_REMOTE_TOKEN_ENV
 } from '../../shared/claude-remote/claude-remote-session-types'
 import type { StructuredAgentCommand } from '../native-chat/agent-launch/structured-agent-command-resolution'
+import type { ClaudeEnvDeps } from '../claude/structured/launch/claude-structured-child-env'
 import { claudeRemoteBinding } from './claude-remote-registry'
 import { claudeRemoteRelayEndpoint, issueClaudeRemoteToken } from './claude-remote-relay-server'
 
@@ -49,4 +50,19 @@ export async function claudeRemoteLaunch(
     },
     env
   }
+}
+
+/** What a chat runs and with which variables: the bridge for a remote session, else its own CLI. */
+export function claudeLaunchProgramDeps(
+  remote: ClaudeRemoteLaunch | null,
+  resolveCommand: ClaudeEnvDeps['resolveCommand'],
+  launchEnv: () => Record<string, string> | undefined
+): Pick<ClaudeEnvDeps, 'resolveCommand' | 'resolveEnv'> {
+  if (remote) {
+    return {
+      resolveCommand: () => remote.command,
+      resolveEnv: () => ({ ...launchEnv(), ...remote.env })
+    }
+  }
+  return { ...(resolveCommand ? { resolveCommand } : {}), resolveEnv: launchEnv }
 }

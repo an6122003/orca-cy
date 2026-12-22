@@ -6,11 +6,7 @@ import type { OwnerUsageRateLimits } from '../usage/use-owner-usage-rate-limits'
 import { useProviderAccountList } from './use-provider-account-list'
 import { providerChatAccountControl } from './ProviderAccountChatButton'
 import React, { useCallback, useState } from 'react'
-import { EMPTY_CLAUDE_DESKTOP_PROFILE_NAMES } from '../../../../../shared/claude-desktop/claude-desktop-session-types'
-import {
-  useClaudeDesktopProfileNames,
-  withClaudeDesktopProfileNames
-} from './claude-desktop-profile-names'
+import { useClaudeDesktopProfileGroups } from './claude-desktop-profile-names'
 import type { AccountOwner } from '@/runtime/provider-accounts/ownership/wsl-host-account-owner'
 import { runtimeTargetEnvironmentId } from '@/runtime/rpc/targets/runtime-client-target'
 import { emptyClaudeAccountsState } from '@/runtime/provider-accounts/observations/runtime-provider-accounts-client'
@@ -40,7 +36,7 @@ import {
   normalizeClaudeStatusRuntimeTarget,
   resolveClaudeStatusAccountState
 } from './status-bar-claude-accounts'
-import { handleRunningClaudeSessionsAfterSwitch } from '@/lib/provider-accounts/claude-account-switch-sessions'
+import { handleRunningClaudeSessionsAfterSwitchLazily } from '@/lib/provider-accounts/claude-account-switch-prompt'
 import { AccountRuntimeToggle } from '../composition/StatusBarAccountControls'
 import { InlineUsageSignInAction } from '../usage/InlineProviderUsage'
 import { isClaudeAccountNotChecked, renderClaudeRowUsage } from './AccountUsageGauge'
@@ -126,7 +122,7 @@ export function ClaudeSwitcherForOwner({
     activeRuntimeEnvironmentId
   )
   const nativeChatPreview = chatAction !== undefined
-  const profileNames = useClaudeDesktopProfileNames(accounts)
+  const nameProfiles = useClaudeDesktopProfileGroups(accounts, !hasActiveRuntimeEnvironment)
 
   const handleOpenChange = useCallback(
     (nextOpen: boolean): void => {
@@ -180,7 +176,7 @@ export function ClaudeSwitcherForOwner({
           }
           const nextActiveAccountId = getClaudeStatusActiveId(next, target)
           if (runningSessions || (!chatAction && previousActiveAccountId !== nextActiveAccountId)) {
-            void handleRunningClaudeSessionsAfterSwitch({
+            handleRunningClaudeSessionsAfterSwitchLazily({
               owner: runtimeTarget,
               target,
               before: { state: accountState, accountId: previousActiveAccountId ?? null },
@@ -227,15 +223,14 @@ export function ClaudeSwitcherForOwner({
   const fallbackWslDistro =
     wslHostDistro ??
     getStatusBarPreferredWslDistro(settings, windowsTerminalCapabilities.wslDistros)
-  const switchGroups = withClaudeDesktopProfileNames(
+  const switchGroups = nameProfiles(
     buildClaudeStatusSwitchGroups(accountState, toCodexStatusRuntimeTarget(claudeTarget), {
       fallbackWslDistro,
       includeFallbackWsl:
         wslHostDistro !== null ||
         (!hasActiveRuntimeEnvironment && shouldIncludeSettingsWslRuntime(settings)),
       hostLabel: providerAccountHostLabel
-    }),
-    hasActiveRuntimeEnvironment ? EMPTY_CLAUDE_DESKTOP_PROFILE_NAMES : profileNames
+    })
   )
   const selectedGroup = chatOnHost
     ? switchGroups.find((group) => group.runtimeTarget.runtime === 'host')
@@ -299,6 +294,12 @@ export function ClaudeSwitcherForOwner({
       label={target.label}
       detail={target.detail ?? target.hint}
       active={target.active}
+      paused={
+        owner.wslHostDistro === null &&
+        target.runtimeTarget.runtime === 'host' &&
+        target.id !== null &&
+        ownerUsage.pausedAccounts?.claude?.has(target.id)
+      }
       key={`${selectedGroup?.key}:${target.id ?? 'system'}`}
       aria-description={
         !signInId &&

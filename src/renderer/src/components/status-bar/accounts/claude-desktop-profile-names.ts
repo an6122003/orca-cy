@@ -94,3 +94,12 @@ export function withClaudeDesktopProfileNames(
         }
   )
 }
+
+/** Names switch groups after this computer's Desktop profiles; a remote owner's groups stay as they are. */
+export function useClaudeDesktopProfileGroups(
+  reloadKey: unknown,
+  local: boolean
+): (groups: ClaudeStatusSwitchGroup[]) => ClaudeStatusSwitchGroup[] {
+  const names = useClaudeDesktopProfileNames(reloadKey)
+  return (groups) => (local ? withClaudeDesktopProfileNames(groups, names) : groups)
+}

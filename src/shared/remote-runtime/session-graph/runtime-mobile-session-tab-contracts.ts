@@ -137,6 +137,7 @@ export type RuntimeMobileSessionBrowserTab = {
    *  command on the page. Outlives the agent mark until another agent drives the page or it closes;
    *  absent when no chat's agent has, and from older hosts. */
   agentSessionId?: string
+  agentDrivingActivityId?: string
   color?: string | null
   isPinned?: boolean
   isActive: boolean
