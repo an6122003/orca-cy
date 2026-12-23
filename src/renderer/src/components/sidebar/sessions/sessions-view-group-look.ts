@@ -18,6 +18,17 @@ const MAX_PHONE_IMAGE_CHARS = 64 * 1024
 
 export type SessionsViewGroupLook = { mark: SessionsViewMark | null; bots: SessionsViewBot[] }
 
+/** A bot as a phone draws it. */
+export function sessionsViewBot(bot: Bot): SessionsViewBot {
+  return {
+    id: bot.id,
+    name: bot.name,
+    avatar: bot.avatar,
+    avatarColor: bot.avatarColor,
+    avatarOutfit: bot.avatarOutfit
+  }
+}
+
 function phoneMark(repo: Repo, appearance: RepoMarkAppearance): SessionsViewMark {
   const { icon, color } = appearance
   if (icon.type === 'image' && icon.src.length > MAX_PHONE_IMAGE_CHARS) {
@@ -36,12 +47,6 @@ export function sessionsViewGroupLook(
   const appearance = repo ? appearances.get(repoMarkKey(repo)) : undefined
   return {
     mark: repo && appearance ? phoneMark(repo, appearance) : null,
-    bots: botsForFolder(repo?.path ?? group.folder ?? null).map((bot) => ({
-      id: bot.id,
-      name: bot.name,
-      avatar: bot.avatar,
-      avatarColor: bot.avatarColor,
-      avatarOutfit: bot.avatarOutfit
-    }))
+    bots: botsForFolder(repo?.path ?? group.folder ?? null).map(sessionsViewBot)
   }
 }

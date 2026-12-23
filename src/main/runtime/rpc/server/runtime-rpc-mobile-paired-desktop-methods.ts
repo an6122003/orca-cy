@@ -26,12 +26,13 @@ export const PAIRED_DESKTOP_METHODS = [
   'pairing.provisionRelay',
   'pairing.registerDeviceKey',
   'pairing.exchangeTicket',
-  // The Sessions view: the Mac's own sidebar answers, opens a cloud session as a chat here, and
-  // adds a session's folder as a project so it can resume.
+  // The Sessions view: the Mac's own sidebar answers, opens a cloud session as a chat here or
+  // gives it to a bot, and adds a session's folder as a project so it can resume.
   'sessionsView.snapshot',
   'sessionsView.cloud',
   'sessionsView.openCloud',
   'sessionsView.redownloadCloud',
+  'sessionsView.giveCloud',
   'sessionsView.prepareResume',
   // Home's Tailscale machines: this computer lists its tailnet and pairs one for the phone over SSH.
   'tailscaleMachines.list',

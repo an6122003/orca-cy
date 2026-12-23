@@ -8,10 +8,7 @@ import { triggerMediumImpact } from '../platform/haptics/haptics'
 import { radii, spacing, type } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
-import type {
-  MobileSessionsViewGroupBot,
-  MobileSessionsViewState
-} from './sessions-view-operations'
+import type { MobileSessionsViewBot, MobileSessionsViewState } from './sessions-view-operations'
 import { MobileRepoIcon } from '../components/icons/MobileRepoIcon'
 import { readMobileRepoIcon } from '../host-screen/host-screen-reply-schema'
 import { MobileBotAvatar } from '../bots/MobileBotAvatar'
@@ -153,7 +150,7 @@ export function MobileSessionGroupHeader(props: {
   /** The Orca project's mark, as the desktop header draws it. */
   mark?: { icon: unknown; color: string } | null
   /** Bots that work on the group's folder. */
-  bots?: readonly MobileSessionsViewGroupBot[]
+  bots?: readonly MobileSessionsViewBot[]
   collapsed: boolean
   first: boolean
   onToggle: () => void

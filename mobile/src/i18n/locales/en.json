@@ -10341,7 +10341,11 @@
     "showFewer": "Show fewer",
     "opensOnComputer": "This session opens only on the computer, in the app that started it.",
     "allProfiles": "All",
-    "noProject": "No project"
+    "noProject": "No project",
+    "openInClaude": "Open in Claude",
+    "giveToBot": "Give to bot",
+    "openInClaudeFailed": "Couldn't open Claude.",
+    "giveFailed": "Couldn't update {{bot}}."
   },
   "activity": {
     "access": {

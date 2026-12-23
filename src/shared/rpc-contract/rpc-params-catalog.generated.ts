@@ -968,6 +968,7 @@ import {
 } from './session-tabs/session-tabs-schemas-params'
 import { SessionReadTerminalScrollbackParams } from './session-tabs/session-terminal-scrollback-params'
 import {
+  SessionsViewGiveCloudParams,
   SessionsViewOpenCloudParams,
   SessionsViewPrepareResumeParams
 } from './sessions-view/sessions-view-params'
@@ -2478,6 +2479,7 @@ export const RPC_PARAMS_BY_METHOD = {
   'session.tabs.unsubscribeAll': SessionTabsUnsubscribeAllParams,
   'session.tabs.updatePaneLayout': UpdatePaneLayout,
   'sessionsView.cloud': null,
+  'sessionsView.giveCloud': SessionsViewGiveCloudParams,
   'sessionsView.openCloud': SessionsViewOpenCloudParams,
   'sessionsView.prepareResume': SessionsViewPrepareResumeParams,
   'sessionsView.redownloadCloud': SessionsViewOpenCloudParams,

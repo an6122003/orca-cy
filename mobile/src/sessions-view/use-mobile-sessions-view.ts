@@ -13,33 +13,22 @@ import {
 import { resumeMobileStructuredAgentSession } from '../session/native-chat/agent-session/mobile-structured-agent-session-launch'
 import {
   sessionsViewCloudRead,
-  sessionsViewOpenCloudWrite,
-  sessionsViewRedownloadCloudWrite,
   sessionsViewSnapshotRead,
+  type MobileSessionsViewBot,
   type MobileSessionsViewChat,
   type MobileSessionsViewCloudProfile,
   type MobileSessionsViewProfile,
-  type MobileSessionsViewCloudSession,
   type MobileSessionsViewGroup,
   type MobileSessionsViewRow
 } from './sessions-view-operations'
+import { sessionsViewFailureText } from './sessions-view-failure-text'
 import { sessionsViewRowResume } from './sessions-view-row-resume'
+import { useMobileCloudSessionActions } from './use-mobile-cloud-session-actions'
 
 const READ_OPTIONS = { failWhenDisconnected: true, timeoutMs: 60_000 }
-// The computer downloads the whole session from claude.ai before it answers.
-const OPEN_CLOUD_OPTIONS = { failWhenDisconnected: true, timeoutMs: 5 * 60_000 }
 // The list is the sidebar's own published rows, cheap to read; cloud sessions ask claude.ai.
 const LIST_POLL_MS = 10_000
 const CLOUD_POLL_MS = 60_000
-
-// A bare code (`runtime_unavailable`) means nothing to a reader: say the fallback instead.
-const BARE_CODE = /^[a-z][a-z0-9_]*$/
-
-function messageOf(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message && !BARE_CODE.test(error.message)
-    ? error.message
-    : fallback
-}
 
 /** The computer's Sessions list and cloud sessions, and opening a row as a chat on the phone.
  *  While `enabled` and shown, it keeps reading them, as the sidebar keeps its own current. */
@@ -60,6 +49,8 @@ export function useMobileSessionsView(
   // undefined: not read yet; null: the computer's Sessions list was never shown.
   const [groups, setGroups] = useState<MobileSessionsViewGroup[] | null | undefined>(undefined)
   const [profiles, setProfiles] = useState<MobileSessionsViewCloudProfile[] | undefined>(undefined)
+  // The computer's own bots, which a cloud session can be given to.
+  const [cloudBots, setCloudBots] = useState<readonly MobileSessionsViewBot[]>([])
   // The Claude Desktop profiles the switch offers; fewer than two shows no switch.
   const [switchProfiles, setSwitchProfiles] = useState<readonly MobileSessionsViewProfile[]>([])
   const [error, setError] = useState<string | null>(null)
@@ -96,7 +87,12 @@ export function useMobileSessionsView(
       }
     } catch (failure) {
       if (current()) {
-        setError(messageOf(failure, t('sessionsView.readFailed', "Couldn't read the sessions.")))
+        setError(
+          sessionsViewFailureText(
+            failure,
+            t('sessionsView.readFailed', "Couldn't read the sessions.")
+          )
+        )
       }
     } finally {
       if (current()) {
@@ -117,12 +113,16 @@ export function useMobileSessionsView(
       )
       if (current()) {
         setProfiles(reply.profiles)
+        setCloudBots(reply.bots ?? [])
         setCloudError(null)
       }
     } catch (failure) {
       if (current()) {
         setCloudError(
-          messageOf(failure, t('sessionsView.cloudFailed', "Couldn't list cloud sessions."))
+          sessionsViewFailureText(
+            failure,
+            t('sessionsView.cloudFailed', "Couldn't list cloud sessions.")
+          )
         )
       }
     } finally {
@@ -194,7 +194,12 @@ export function useMobileSessionsView(
         await work()
       } catch (failure) {
         if (mounted.current) {
-          showToast(messageOf(failure, t('sessionsView.openFailed', "Couldn't open this chat.")))
+          showToast(
+            sessionsViewFailureText(
+              failure,
+              t('sessionsView.openFailed', "Couldn't open this chat.")
+            )
+          )
         }
       } finally {
         if (mounted.current) {
@@ -239,48 +244,15 @@ export function useMobileSessionsView(
     [client, openChat, refresh, run, t]
   )
 
-  const openCloud = useCallback(
-    (profile: MobileSessionsViewCloudProfile, session: MobileSessionsViewCloudSession) =>
-      run(`${profile.id}\n${session.title}`, async () => {
-        if (session.chat) {
-          await openChat(session.chat, 'claude')
-          return
-        }
-        if (!client) {
-          return
-        }
-        const { chat } = sessionsViewOpenCloudWrite.interpret(
-          await sessionsViewOpenCloudWrite.request(
-            client,
-            { profileId: profile.id, title: session.title },
-            OPEN_CLOUD_OPTIONS
-          )
-        )
-        await openChat(chat, 'claude')
-        void refresh()
-      }),
-    [client, openChat, refresh, run]
-  )
-
-  // The sidebar menu's "Download again": the computer drops its chat and downloads it afresh.
-  const redownloadCloud = useCallback(
-    (profile: MobileSessionsViewCloudProfile, session: MobileSessionsViewCloudSession) =>
-      run(`${profile.id}\n${session.title}`, async () => {
-        if (!client) {
-          return
-        }
-        const { chat } = sessionsViewRedownloadCloudWrite.interpret(
-          await sessionsViewRedownloadCloudWrite.request(
-            client,
-            { profileId: profile.id, title: session.title },
-            OPEN_CLOUD_OPTIONS
-          )
-        )
-        await openChat(chat, 'claude')
-        void refresh()
-      }),
-    [client, openChat, refresh, run]
-  )
+  const cloudActions = useMobileCloudSessionActions({
+    client,
+    openChat,
+    refresh,
+    run,
+    showToast,
+    setProfiles,
+    readCloud
+  })
 
   return {
     hostId,
@@ -288,6 +260,7 @@ export function useMobileSessionsView(
     connState,
     groups,
     profiles,
+    cloudBots,
     switchProfiles,
     error,
     cloudError,
@@ -295,7 +268,6 @@ export function useMobileSessionsView(
     busyId,
     refresh,
     openRow,
-    openCloud,
-    redownloadCloud
+    ...cloudActions
   }
 }
