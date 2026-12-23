@@ -9,6 +9,7 @@ import {
   claudeHasReplayContent,
   readClaudeMessageEnvelope
 } from '../journal/claude-structured-item-translation'
+import { CLAUDE_VIEWER_PROMPT_KEY } from '../journal/claude-viewer-prompt'
 import type {
   ClaudeDispatchWaiter,
   ClaudeLateDispatchOutcome
@@ -43,6 +44,8 @@ export function resolveClaudeReplayTurn(
   const isUserReplay =
     envelope?.role === 'user' &&
     message.parent_tool_use_id === null &&
+    // Another person's prompt with the same words never settles a send of this chat's.
+    message[CLAUDE_VIEWER_PROMPT_KEY] === undefined &&
     claudeHasReplayContent(envelope)
   const isCompletedCommand = message.type === 'result'
   if (

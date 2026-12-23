@@ -39,6 +39,10 @@ export const DEFAULT_LAZY_RPC_METHOD_GROUPS: readonly LazyRpcMethodGroup[] = [
     ['sessionsView.'],
     async () => (await import('./sessions-view/sessions-view-methods')).SESSIONS_VIEW_METHODS
   ),
+  group(
+    ['cloudSession.'],
+    async () => (await import('./cloud-sessions/cloud-session-methods')).CLOUD_SESSION_METHODS
+  ),
   group(['preflight.'], async () => (await import('./preflight/preflight')).PREFLIGHT_METHODS),
   group(
     ['workspacePorts.'],

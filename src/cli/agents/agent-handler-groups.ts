@@ -32,6 +32,11 @@ export const AGENT_HANDLER_GROUPS: readonly HandlerGroup[] = [
     load: async () => (await import('./agent-send-wait.js')).AGENT_SEND_WAIT_HANDLERS
   },
   {
+    name: 'cloud-session',
+    keys: ['cloud-session list', 'cloud-session read', 'cloud-session send'],
+    load: async () => (await import('./cloud-session.js')).CLOUD_SESSION_HANDLERS
+  },
+  {
     name: 'chat',
     keys: ['chat rename'],
     load: async () => (await import('./chat.js')).CHAT_HANDLERS

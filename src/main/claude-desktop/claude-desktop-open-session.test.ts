@@ -39,6 +39,14 @@ describe('claudeDesktopSessionUrl', () => {
     )
   })
 
+  it('opens a cloud session on its own page, in either spelling of its id', () => {
+    expect(claudeDesktopSessionUrl('cse_01AbC')).toBe('claude://claude.ai/epitaxy/session_01AbC')
+    expect(claudeDesktopSessionUrl('session_01AbC')).toBe(
+      'claude://claude.ai/epitaxy/session_01AbC'
+    )
+    expect(() => claudeDesktopSessionUrl('cse_01/../evil')).toThrow('Not a Claude Code session id')
+  })
+
   it('falls back to the resume link and refuses anything else', () => {
     expect(claudeDesktopSessionUrl(CLI, 'local_../../evil')).toBe(`claude://resume?session=${CLI}`)
     expect(() => claudeDesktopSessionUrl('not-a-session')).toThrow('Not a Claude Code session id')

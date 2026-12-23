@@ -4,6 +4,7 @@ import {
   claudeRemoteSessionDetails,
   readClaudeRemoteSessionSettings
 } from './claude-remote-details'
+import { claudeRemoteProviderSessionId } from './claude-remote-registry'
 
 describe('claudeRemoteSessionDetails', () => {
   it('reads the model, effort, context, repository and branch claude.ai reports', () => {
@@ -33,6 +34,7 @@ describe('claudeRemoteSessionDetails', () => {
       title: 'Campaign Hub deployment',
       id: 'cse_1',
       parentId: 'session_0',
+      orcaId: claudeRemoteProviderSessionId('cse_1'),
       working: false,
       needsYou: true,
       unread: true,
@@ -59,6 +61,7 @@ describe('claudeRemoteSessionDetails', () => {
       title: 'Plain',
       id: null,
       parentId: null,
+      orcaId: null,
       working: false,
       needsYou: false,
       unread: false,
@@ -105,6 +108,7 @@ describe('readClaudeRemoteSessionSettings', () => {
     const api: ClaudeRemoteApi = {
       listSessions: async () => pages.shift() ?? { sessions: [], nextCursor: null },
       readEvents: async () => ({ events: [], lastId: null, hasMore: false }),
+      readNewestEvents: async () => ({ events: [], nextCursor: null }),
       postEvent: async () => {}
     }
     expect(await readClaudeRemoteSessionSettings(api, 'session_b')).toEqual({

@@ -12,6 +12,9 @@ const BOT_ITEM_FORCE_HELP =
 const AGENT_ID_FLAG_HELP =
   "--id <id>              The agent's orca_session_id: ID; also accepted positionally"
 
+const CLOUD_SESSION_ID_FLAG_HELP =
+  '--id <id>              The cloud session ID `orca cloud-session list` prints; also accepted positionally'
+
 const SKILLS_FORCE_FLAG_HELP =
   '--force                Replace skipped copies where possible, moving each to ~/.agents/.orca-skill-backups first.'
 
@@ -51,6 +54,11 @@ const COMMAND_SCOPED_FLAG_HELP: Record<string, Record<string, string>> = {
     'request-id': '--request-id <id>      The request ID `orca agent send` printed',
     timeout: '--timeout <seconds>    How long to wait (default 60, at most 600)'
   },
+  'cloud-session read': {
+    id: CLOUD_SESSION_ID_FLAG_HELP,
+    limit: '--limit <n>            Newest messages to return (default 20, at most 100)'
+  },
+  'cloud-session send': { id: CLOUD_SESSION_ID_FLAG_HELP },
   'emulator gesture': {
     points: '--points <json>        Touch points JSON (see Notes); also accepted positionally'
   },

@@ -4,7 +4,9 @@
 
 import { randomUUID } from 'node:crypto'
 import { claudeRemoteWorkerSessionId } from '../../shared/claude-remote/claude-remote-session-types'
-import { ClaudeRemoteApiError, type ClaudeRemoteApi } from './claude-remote-api'
+import { markClaudeViewerPrompt } from '../claude/structured/journal/claude-viewer-prompt'
+import type { ClaudeRemoteApi } from './claude-remote-api'
+import { claudeRemoteErrorResult, claudeRemoteFailureText } from './claude-remote-failure'
 import {
   claudeRemoteSettingsReply,
   type ClaudeRemoteSessionSettings
@@ -54,13 +56,6 @@ function text(value: unknown): string | null {
   return typeof value === 'string' && value.length > 0 ? value : null
 }
 
-function failureText(error: unknown): string {
-  if (error instanceof ClaudeRemoteApiError && error.needsSignIn) {
-    return 'claude.ai signed this profile out. Sign in again in the Orca browser, then send again.'
-  }
-  return `Could not reach the session on claude.ai: ${error instanceof Error ? error.message : String(error)}`
-}
-
 export class ClaudeRemoteRelay {
   private afterId: string | null
   private workerSessionId: string | null
@@ -69,7 +64,8 @@ export class ClaudeRemoteRelay {
   private polling = false
   private pollAgain = false
   private turnActive = false
-  private readonly echoed = new Set<string>()
+  /** Prompts the chat already shows: its own, echoed on send, and other people's. */
+  private readonly shown = new Set<string>()
   private readonly pending = new Map<string, Timer>()
   private readonly workerRequests = new Set<string>()
 
@@ -172,7 +168,7 @@ export class ClaudeRemoteRelay {
         if (timer) {
           clearTimeout(timer)
           this.pending.delete(requestId)
-          this.respond(requestId, { error: failureText(error) })
+          this.respond(requestId, { error: claudeRemoteFailureText(error) })
         }
       })
   }
@@ -183,7 +179,7 @@ export class ClaudeRemoteRelay {
       const settings = await this.options.readSettings()
       this.respond(requestId, { response: claudeRemoteSettingsReply(settings) })
     } catch (error) {
-      this.respond(requestId, { error: failureText(error) })
+      this.respond(requestId, { error: claudeRemoteFailureText(error) })
     }
   }
 
@@ -205,9 +201,9 @@ export class ClaudeRemoteRelay {
     try {
       await this.options.api.postEvent(this.options.remoteId, payload)
     } catch (error) {
-      failure = failureText(error)
+      failure = claudeRemoteFailureText(error)
     }
-    this.echoed.add(uuid)
+    this.shown.add(uuid)
     // Claude Code echoes a delivered message (--replay-user-messages); Orca waits for it.
     this.write({ ...frame, uuid, session_id: this.options.providerSessionId, isReplay: true })
     if (failure) {
@@ -219,22 +215,7 @@ export class ClaudeRemoteRelay {
   }
 
   private errorResult(message: string): Record<string, unknown> {
-    return {
-      type: 'result',
-      subtype: 'error_during_execution',
-      is_error: true,
-      duration_ms: 0,
-      duration_api_ms: 0,
-      num_turns: 0,
-      result: message,
-      errors: [message],
-      stop_reason: null,
-      total_cost_usd: 0,
-      usage: { input_tokens: 0, output_tokens: 0 },
-      permission_denials: [],
-      session_id: this.options.providerSessionId,
-      uuid: randomUUID()
-    }
+    return claudeRemoteErrorResult(message, this.options.providerSessionId)
   }
 
   private schedule(delayMs: number): void {
@@ -280,7 +261,7 @@ export class ClaudeRemoteRelay {
       next = ERROR_POLL_MS
       if (this.turnActive) {
         this.turnActive = false
-        this.write(this.errorResult(failureText(error)))
+        this.write(this.errorResult(claudeRemoteFailureText(error)))
       }
     } finally {
       this.polling = false
@@ -318,7 +299,7 @@ export class ClaudeRemoteRelay {
       }
     } else if (type === 'user') {
       const uuid = text(event.uuid)
-      if (uuid && this.echoed.has(uuid)) {
+      if (uuid && this.shown.has(uuid)) {
         return
       }
     } else if (type === 'result') {
@@ -329,6 +310,11 @@ export class ClaudeRemoteRelay {
     const frame: Record<string, unknown> = { ...event, session_id: this.options.providerSessionId }
     delete frame.created_at
     delete frame.historical
+    // Someone else's prompt: this chat has no submission of its own to show it as.
+    if (markClaudeViewerPrompt(frame)) {
+      this.shown.add(String(event.uuid))
+      this.turnActive = true
+    }
     this.write(frame)
   }
 }

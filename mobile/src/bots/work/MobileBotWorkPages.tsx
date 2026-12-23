@@ -16,6 +16,7 @@ import {
   withBotFolderRemoved,
   withBotSessionRemoved
 } from '../../../../src/shared/bots/bot-sessions-file'
+import { CLAUDE_CLOUD_SESSION_AGENT } from '../../../../src/shared/claude-remote/claude-cloud-session-command'
 import { MOBILE_AI_VAULT_CAPABILITY } from '../../agent-history/agent-history-capability'
 import { LIST_LEADING_INSET, ListRow } from '../../components/list/ListGroup'
 import { SwipeRowActions } from '../../components/list/SwipeRowActions'
@@ -250,7 +251,11 @@ export function MobileBotSessionsPage(props: BotWorkPageProps) {
                         <ListRow
                           leading={icon(MessagesSquare, colors)}
                           title={row.title}
-                          subtitle={row.detail || undefined}
+                          subtitle={
+                            entry.agent === CLAUDE_CLOUD_SESSION_AGENT
+                              ? t('bots.settingsView.cloudSession', 'Cloud session')
+                              : row.detail || undefined
+                          }
                           subtitleLines={1}
                         />
                       )}

@@ -5,6 +5,8 @@ import {
   CLAUDE_SESSION_ID_PATTERN,
   DEFAULT_CLAUDE_DESKTOP_PROFILE_ID
 } from '../../shared/claude-desktop/claude-desktop-session-types'
+import { CLAUDE_CLOUD_SYSTEM_PROFILE } from '../../shared/claude-remote/claude-remote-session-types'
+import { claudeRemoteBinding } from '../claude-remote/claude-remote-registry'
 import { claudeDesktopProfileLabel } from './claude-desktop-session-index'
 
 export type RunningClaudeDesktop = { pid: number; profileId: string }
@@ -87,10 +89,17 @@ async function sendUrlToProcess(pid: number, url: string, label: string): Promis
 
 const DESKTOP_RECORD_ID = /^local_[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
+/** claude.ai's id for a cloud session, in either of its spellings. */
+const CLOUD_SESSION_ID = /^(?:cse|session)_([A-Za-z0-9]+)$/
+
 /** The link that opens a session in Desktop: its own record's page when the profile already lists
- *  it (the link Desktop itself hands out), else the resume link, which adds the Claude Code
- *  session to the profile's sidebar once. */
+ *  it (the link Desktop itself hands out), a cloud session's page, else the resume link, which adds
+ *  the Claude Code session to the profile's sidebar once. */
 export function claudeDesktopSessionUrl(sessionId: string, desktopId?: string): string {
+  const cloudId = CLOUD_SESSION_ID.exec(sessionId)?.[1]
+  if (cloudId) {
+    return `claude://claude.ai/epitaxy/session_${cloudId}`
+  }
   if (desktopId && DESKTOP_RECORD_ID.test(desktopId)) {
     return `claude://claude.ai/epitaxy/${desktopId}`
   }
@@ -106,8 +115,13 @@ export async function openClaudeSessionInDesktop(
   sessionId: string,
   options: { background: boolean; profileId?: string; desktopId?: string }
 ): Promise<void> {
-  const url = claudeDesktopSessionUrl(sessionId, options.desktopId)
-  const profileId = options.profileId ?? DEFAULT_CLAUDE_DESKTOP_PROFILE_ID
+  // A cloud session's chat here is Orca's own copy: Desktop opens the session itself.
+  const cloud = await claudeRemoteBinding(sessionId)
+  const url = claudeDesktopSessionUrl(cloud?.remoteId ?? sessionId, options.desktopId)
+  const profileId =
+    options.profileId && options.profileId !== CLAUDE_CLOUD_SYSTEM_PROFILE
+      ? options.profileId
+      : DEFAULT_CLAUDE_DESKTOP_PROFILE_ID
   const label = claudeDesktopProfileLabel(profileId)
   const running = process.platform === 'darwin' ? await listRunningClaudeDesktops() : []
   const target = running.find((entry) => entry.profileId === profileId)

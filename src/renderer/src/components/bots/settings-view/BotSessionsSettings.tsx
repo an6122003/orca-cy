@@ -10,6 +10,7 @@ import { useAiVaultSessionRefresh } from '../../right-sidebar/ai-vault/scanning/
 import { agentLabel } from '../../../../../shared/ai-vault/session-display/ai-vault-session-filters'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
 import type { AiVaultSession } from '../../../../../shared/ai-vault/contracts/ai-vault-types'
+import { CLAUDE_CLOUD_SESSION_AGENT } from '../../../../../shared/claude-remote/claude-cloud-session-command'
 import type { BotHome } from '../../settings/bots/bot-home-files'
 import { useBotHomeFile } from '../../settings/bots/use-bot-home-file'
 import { countValue } from '../bot-settings-row-states'
@@ -226,7 +227,11 @@ export function BotSessionsPage({ home }: { home: BotHome }): React.JSX.Element 
                 key={entry.id}
                 icon={<MessagesSquare />}
                 title={session?.title || entry.title || entry.id}
-                detail={sessionDetail(session, userHome) || entry.agent}
+                detail={
+                  entry.agent === CLAUDE_CLOUD_SESSION_AGENT
+                    ? t('bots.settingsView.cloudSession', 'Cloud session')
+                    : sessionDetail(session, userHome) || entry.agent
+                }
                 end={
                   <RemoveButton
                     label={t('bots.settingsView.takeBack', 'Take back')}

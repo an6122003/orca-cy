@@ -8,6 +8,7 @@ import { archiveClaudeDesktopSession } from '../claude-desktop/claude-desktop-ar
 import { listClaudeCloudSessions } from '../claude-desktop/claude-cloud-sessions'
 import { prepareClaudeRemoteSession } from '../claude-remote/claude-remote-open'
 import { claudeRemoteApi } from '../claude-remote/claude-remote-api'
+import { rememberClaudeRemoteSession } from '../claude-remote/claude-remote-registry'
 import { listClaudeRemoteSessionDetails } from '../claude-remote/claude-remote-details'
 import { CLAUDE_REMOTE_PROGRESS_CHANNEL } from '../../shared/claude-remote/claude-remote-session-types'
 import { readClaudeDesktopIndex } from '../claude-desktop/claude-desktop-session-index'
@@ -145,10 +146,14 @@ export function registerSessionLinksHandlers(
     if (!bot || !agent || !sessionId) {
       throw new Error('bot, agent and sessionId are required')
     }
-    await setBotSessionAttached(
-      botHomeFolder(bot),
-      { agent, sessionId, title: text(args, 'title') ?? '' },
-      args.attached === true
-    )
+    const title = text(args, 'title') ?? ''
+    const attached = args.attached === true
+    const cloud = record(args.cloud)
+    const remoteId = text(cloud, 'remoteId')
+    const partition = text(cloud, 'partition')
+    if (attached && remoteId && partition) {
+      await rememberClaudeRemoteSession({ remoteId, partition, title })
+    }
+    await setBotSessionAttached(botHomeFolder(bot), { agent, sessionId, title }, attached)
   })
 }

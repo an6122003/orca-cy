@@ -14,6 +14,7 @@ function fakeApi(pages: ClaudeRemoteEventPage[]): ClaudeRemoteApi & { posted: un
     readEvents: vi.fn(async (_id: string, afterId: string | null) => {
       return pages.shift() ?? { events: [], lastId: afterId, hasMore: false }
     }),
+    readNewestEvents: vi.fn(async () => ({ events: [], nextCursor: null })),
     postEvent: vi.fn(async (_id: string, payload: Record<string, unknown>) => {
       posted.push(payload)
     })
@@ -145,6 +146,44 @@ describe('ClaudeRemoteRelay', () => {
     )
     expect(played[0]).not.toHaveProperty('created_at')
     expect(progress).toContain('e8')
+    relay.stop()
+  })
+
+  it('marks only what another person typed as their prompt', async () => {
+    const user = (uuid: string, content: unknown, extra: Record<string, unknown> = {}) => ({
+      type: 'user',
+      uuid,
+      session_id: 'cse_1',
+      parent_tool_use_id: null,
+      message: { role: 'user', content },
+      ...extra
+    })
+    const api = fakeApi([
+      {
+        events: [
+          user('mine', 'hi'),
+          user('text', 'from the Claude app'),
+          user('blocks', [{ type: 'text', text: 'from the web' }], { origin: { kind: 'human' } }),
+          user('no-parent-field', 'from a phone', { parent_tool_use_id: undefined }),
+          user('tool', [{ type: 'tool_result', tool_use_id: 't', content: 'ok' }]),
+          user('subagent', 'a task', { parent_tool_use_id: 't' }),
+          user('meta', 'injected', { isMeta: true }),
+          user('task', 'done', { origin: { kind: 'task-notification' } })
+        ],
+        lastId: 'e8',
+        hasMore: false
+      }
+    ])
+    const { relay, written } = relayWith(api)
+    relay.handleLine(JSON.stringify({ type: 'user', uuid: 'mine', message: { content: 'hi' } }))
+    await vi.runOnlyPendingTimersAsync()
+    relay.start()
+    await vi.advanceTimersByTimeAsync(800)
+    const played = written.slice(1)
+    expect(played).toHaveLength(7)
+    expect(
+      played.filter((frame) => frame.orca_viewer_prompt === true).map((frame) => frame.uuid)
+    ).toEqual(['text', 'blocks', 'no-parent-field'])
     relay.stop()
   })
 

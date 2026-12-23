@@ -53,6 +53,13 @@ function percent(context: { used: number; max: number }): number {
   return Math.min(100, Math.round((context.used / context.max) * 100))
 }
 
+/** The project a cloud session works in, as claude.ai's own list names it: its repository. */
+export function cloudProjectName(
+  details: Pick<ClaudeRemoteSessionDetails, 'repository'>
+): string | null {
+  return details.repository?.split('/').at(-1) ?? null
+}
+
 /** The row's hover line: its model and how full its context is. */
 export function cloudDetailSummary(details: ClaudeRemoteSessionDetails): string | null {
   const parts = [

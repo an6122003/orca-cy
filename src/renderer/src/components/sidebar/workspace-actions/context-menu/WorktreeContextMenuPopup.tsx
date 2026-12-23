@@ -9,6 +9,7 @@ import { Bell, BellOff, Pencil, Pin, PinOff, Unlink } from 'lucide-react'
 import { cn } from '@/lib/class-names'
 import { WorktreeRowOpenInSubMenu } from '../open/WorktreeRowOpenInSubMenu'
 import { WorktreeDeveloperMenu } from '../open/WorktreeDeveloperMenu'
+import { OpenInClaudeAppMenuItem } from '../open/OpenInClaudeAppMenuItem'
 import { WorkspaceSleepMenuItems } from '../sleep/WorkspaceSleepMenuItems'
 import { WorkspaceVmLifecycleMenuItems } from '../sleep/WorkspaceVmLifecycleMenuItems'
 import { useTranslate } from '@/i18n/use-translate'
@@ -132,6 +133,7 @@ export function WorktreeContextMenuPopup({
         <AgentRowAwareMenuContent
           agentRow={agentRow}
           worktreeId={worktree.id}
+          worktreePath={worktree.path}
           openedFromKeyboard={openedFromKeyboard}
           onClose={() => onMenuOpenChange(false)}
           className={cn('min-w-52', contentClassName)}
@@ -231,6 +233,11 @@ export function WorktreeContextMenuPopup({
                   disabled={isDeleting}
                 />
               ) : null}
+              <OpenInClaudeAppMenuItem
+                workspaceId={worktree.id}
+                path={worktree.path}
+                disabled={isDeleting}
+              />
               <WorktreeRowOpenInSubMenu
                 worktree={worktree}
                 connectionId={repo?.connectionId ?? null}

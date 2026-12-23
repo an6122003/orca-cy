@@ -58,6 +58,8 @@ export type ClaudeRemoteSessionDetails = {
    *  claude.ai names in its other spelling (`session_…`); null when it has none. */
   id: string | null
   parentId: string | null
+  /** The Claude session id Orca gives it, which a bot's session list names it by. */
+  orcaId: string | null
   /** How it is doing, as Claude's own list marks it: running a turn, waiting on the person, or
    *  holding a reply they haven't read. */
   working: boolean

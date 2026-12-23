@@ -33,6 +33,7 @@ import { useClaudeCloudSessions } from './use-claude-cloud-sessions'
 import { SidebarCloudSessionRow } from './SidebarCloudSessionRow'
 import { nestCloudSessions } from './sidebar-cloud-nesting'
 import type { CloudRowState } from './use-cloud-row-state'
+import type { CloudSessionLinkActions } from './use-cloud-session-links'
 
 const PICKER_KEY = 'orca.sidebarSessions.cloudPicker'
 const OPEN_KEY = 'orca.sidebarSessions.cloudOpen'
@@ -59,7 +60,8 @@ function CloudProfile({
   pullInTerminal,
   openRemote,
   redownload,
-  rowState
+  rowState,
+  linkActions
 }: {
   profile: Profile
   /** The claude.ai account its sessions belong to, for what claude.ai says about each. */
@@ -73,6 +75,7 @@ function CloudProfile({
   /** Replaces the row's chat with a fresh download. */
   redownload: (profile: Profile, title: string) => void
   rowState: (profileId: string, title: string) => CloudRowState
+  linkActions: CloudSessionLinkActions
 }): React.JSX.Element {
   const t = useTranslate()
   const [open, setOpen] = useState(() => readOpen().has(profile.id))
@@ -214,6 +217,12 @@ function CloudProfile({
                   state={rowState(profile.id, session.title)}
                   onOpen={() => pick(session)}
                   onRedownload={() => redownload(profile, session.title)}
+                  links={linkActions({
+                    profileId: profile.id,
+                    accountKey: account.key,
+                    title: session.title,
+                    details: detailsOf(session.title)
+                  })}
                   depth={depth}
                   subSessions={
                     key && children > 0
@@ -237,7 +246,8 @@ export function SidebarCloudSessions({
   chosen,
   worktreeId,
   openLocal,
-  rowState
+  rowState,
+  linkActions
 }: {
   profiles: readonly { id: string; label: string }[]
   chosen: string
@@ -246,6 +256,8 @@ export function SidebarCloudSessions({
   openLocal: (profileId: string, title: string) => boolean
   /** How each row's chat is doing, as session rows show it. */
   rowState: (profileId: string, title: string) => CloudRowState
+  /** Each row's hand-offs to the Claude app and the bots. */
+  linkActions: CloudSessionLinkActions
 }): React.JSX.Element | null {
   const t = useTranslate()
   const names = useClaudeDesktopProfileNames(profiles.length)
@@ -314,6 +326,7 @@ export function SidebarCloudSessions({
           openRemote={openRemote}
           redownload={redownload}
           rowState={rowState}
+          linkActions={linkActions}
         />
       ))}
     </div>

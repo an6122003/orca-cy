@@ -487,10 +487,16 @@
       "phoneTranscriptDeleted": "Claude Code deleted this conversation’s file, so it can’t be opened anymore.",
       "phoneNoFolder": "This session has no folder Orca can open it in, so it opens only on the computer.",
       "phoneFolderMissing": "This session’s folder isn’t on the computer anymore: {{folder}}",
-      "phoneStillBlocked": "{{folder}} is in Orca now, but the session still can’t open as a chat. Try again in a moment, or open it on the computer."
+      "phoneStillBlocked": "{{folder}} is in Orca now, but the session still can’t open as a chat. Try again in a moment, or open it on the computer.",
+      "cloudOpenOnce": "Click “{{title}}” to open it in Orca once first, so Orca can find it on claude.ai."
     },
     "threadsSplit": {
       "resize": "Resize threads"
+    },
+    "claudeApp": {
+      "open": "Open in Claude app",
+      "noSession": "No Claude session has run in this workspace yet",
+      "openFailed": "Could not open it in the Claude app"
     }
   },
   "app": {
@@ -34162,7 +34168,8 @@
       "sharingOn": "On",
       "project": "Project",
       "standaloneBot": "None (standalone)",
-      "secretGrantDetail": "Allow this bot to use this project secret during owner-approved runs."
+      "secretGrantDetail": "Allow this bot to use this project secret during owner-approved runs.",
+      "cloudSession": "Cloud session"
     },
     "items": {
       "activity": {

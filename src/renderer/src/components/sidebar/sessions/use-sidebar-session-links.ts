@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef } from 'react'
 import { toast } from 'sonner'
 import { useTranslate } from '@/i18n/use-translate'
-import { useBots } from '@/lib/bot-catalog'
 import type { Bot } from '../../../../../shared/bot-types'
 import type { AgentDotState } from '@/components/agent/status/AgentStateDot'
 import type { AiVaultSession } from '../../../../../shared/ai-vault/contracts/ai-vault-types'
@@ -10,7 +9,6 @@ import {
   resolveClaudeDesktopSyncMode,
   type ClaudeDesktopSyncSettings
 } from '../../../../../shared/claude-desktop/claude-desktop-sync-settings'
-import { LOCAL_EXECUTION_HOST_ID } from '../../../../../shared/execution-host/execution-host'
 import {
   claudeDesktopLookup,
   describeSidebarSession,
@@ -21,6 +19,8 @@ import {
 import { sessionsToAddToClaudeDesktop } from './claude-desktop-auto-add'
 import type { SidebarSessionLinkActions } from './SidebarSessionLinkMenuItems'
 import { useSessionLinks } from './use-session-links'
+import { useSessionBotLinks } from './use-session-bot-links'
+import { useCloudSessionLinks, type CloudSessionLinkActions } from './use-cloud-session-links'
 import { originalApp } from './sidebar-session-original-app'
 import { claudeDesktopOnlySessions } from './claude-desktop-only-sessions'
 import { inBotFolders } from '../../../../../shared/bots/bot-sessions-file'
@@ -52,6 +52,7 @@ export function useSidebarSessionLinks({
   groups: SidebarSessionsGroup[]
   describe: (session: AiVaultSession) => SidebarSessionInfo
   linkActions: (session: AiVaultSession) => SidebarSessionLinkActions
+  cloudLinkActions: CloudSessionLinkActions
   /** Claude Desktop's profiles, Desktop's own first; several mean the list can show one at a time. */
   profiles: readonly { id: string; label: string }[]
   /** The bots whose folders hold `folder`, so its sessions are theirs to work on. */
@@ -59,11 +60,7 @@ export function useSidebarSessionLinks({
 } {
   const t = useTranslate()
   const { desktop, botSessions, botFolders, refresh } = useSessionLinks()
-  const bots = useBots()
-  const localBots = useMemo(
-    () => bots.filter((bot) => bot.hostId === LOCAL_EXECUTION_HOST_ID),
-    [bots]
-  )
+  const { localBots, botItems } = useSessionBotLinks(botSessions, refresh)
   const labels = useMemo(
     () => ({
       pinned: t('sidebar.sessions.pinned', 'Pinned'),
@@ -208,38 +205,22 @@ export function useSidebarSessionLinks({
             }
           : null,
         bots: CLAUDE_SESSION_ID_PATTERN.test(id)
-          ? localBots.map((bot) => {
-              const attached = botSessions[bot.id]?.includes(id) ?? false
-              return {
-                id: bot.id,
-                name: bot.name,
-                bot,
-                attached,
-                toggle: () =>
-                  void window.api.sessionLinks
-                    .setBotSession({
-                      botId: bot.id,
-                      agent: session.agent,
-                      sessionId: id,
-                      title: session.title || session.lastUserPrompt || '',
-                      attached: !attached
-                    })
-                    .then(refresh)
-                    .catch((error: unknown) =>
-                      toast.error(
-                        t('sidebar.sessions.botFailed', 'Could not update {{bot}}', {
-                          bot: bot.name
-                        }),
-                        { description: errorText(error) }
-                      )
-                    )
-              }
-            })
+          ? botItems(id, async () => ({
+              agent: session.agent,
+              sessionId: id,
+              title: session.title || session.lastUserPrompt || ''
+            }))
           : []
       }
     },
-    [botSessions, describe, desktop.available, localBots, lookup, openInDesktop, refresh, t]
+    [botItems, describe, desktop.available, lookup, openInDesktop, t]
   )
+
+  const cloudLinkActions = useCloudSessionLinks({
+    desktopAvailable: desktop.available,
+    profileLabel: lookup.profileLabel,
+    botItems
+  })
 
   const botsForFolder = useCallback(
     (folder: string | null): readonly Bot[] =>
@@ -247,5 +228,12 @@ export function useSidebarSessionLinks({
     [botFolders, localBots]
   )
 
-  return { groups, describe, linkActions, profiles: lookup.profiles, botsForFolder }
+  return {
+    groups,
+    describe,
+    linkActions,
+    cloudLinkActions,
+    profiles: lookup.profiles,
+    botsForFolder
+  }
 }

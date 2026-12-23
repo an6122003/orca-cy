@@ -83,6 +83,23 @@ export async function claudeRemoteBinding(
   return (await bindings()).get(providerSessionId) ?? null
 }
 
+/** Every remote session known here, by its Claude session id. */
+export async function claudeRemoteBindings(): Promise<[string, ClaudeRemoteBinding][]> {
+  return [...(await bindings()).entries()]
+}
+
+/** Lets Orca reach a session given to a bot that was never opened as a chat here. */
+export async function rememberClaudeRemoteSession(session: {
+  remoteId: string
+  partition: string
+  title: string
+}): Promise<void> {
+  const id = claudeRemoteProviderSessionId(session.remoteId)
+  if (!(await claudeRemoteBinding(id))) {
+    await saveClaudeRemoteBinding(id, { ...session, lastEventId: null, workerSessionId: null })
+  }
+}
+
 export async function saveClaudeRemoteBinding(
   providerSessionId: string,
   binding: ClaudeRemoteBinding

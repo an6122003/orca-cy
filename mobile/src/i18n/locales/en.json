@@ -8963,7 +8963,8 @@
       "sessionsNeedNewerOrca": "Listing them needs a newer Orca on {{host}}.",
       "sessionsReadFailed": "Couldn’t list the sessions on {{host}}.",
       "readingSessions": "Reading sessions…",
-      "changedOnHost": "{{file}} just changed on {{host}}. Try again."
+      "changedOnHost": "{{file}} just changed on {{host}}. Try again.",
+      "cloudSession": "Cloud session"
     },
     "settingsPage": {
       "off": "Off",
