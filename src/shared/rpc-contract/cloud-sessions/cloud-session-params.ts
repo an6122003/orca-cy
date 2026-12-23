@@ -5,7 +5,7 @@ import {
   CLOUD_SESSION_TEXT_MAX
 } from '../../claude-remote/claude-cloud-session-command'
 
-const Session = z.string().min(1).max(200)
+const Session = lazyZodSchema(() => z.string().min(1).max(200))
 
 export const CloudSessionReadParams = lazyZodSchema(() =>
   z
