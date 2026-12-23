@@ -30,16 +30,16 @@ import {
 } from './SidebarSessionLinkMenuItems'
 import type { CloudRowState } from './use-cloud-row-state'
 import type { ClaudeRemoteSessionDetails } from '../../../../../shared/claude-remote/claude-remote-session-types'
-import { cloudDetailLines, cloudDetailSummary, cloudProjectName } from './use-cloud-session-details'
+import { cloudDetailLines, cloudDetailSummary } from './use-cloud-session-details'
 
 // Sub-sessions indent as session rows do, past the row's own 8px.
 const INDENT_PX = 16
 const ROW_PAD_PX = 8
 
 /** One cloud session, marked like a session row: highlighted while its chat is on screen, glowing
- *  while it works or waits on the person, a spinner while it downloads, and its time otherwise,
- *  after the project it works in; hovered, the model it runs and how full its context is. Its menu
- *  downloads it again, opens it in the Claude app and gives it to a bot. */
+ *  while it works or waits on the person, a spinner while it downloads, and its time otherwise;
+ *  hovered, the model it runs and how full its context is. Its menu downloads it again, opens it in
+ *  the Claude app and gives it to a bot. */
 export function SidebarCloudSessionRow({
   session,
   details,
@@ -82,8 +82,6 @@ export function SidebarCloudSessionRow({
         })
   const showDot = needsYou || unread || working
   const summary = details ? cloudDetailSummary(details) : null
-  // A sub-session works in its parent's project, which the parent's row names.
-  const project = depth === 0 && details ? cloudProjectName(details) : null
   const redownload = t('sidebar.sessions.cloudRedownload', 'Download again')
   return (
     <ContextMenu>
@@ -161,11 +159,6 @@ export function SidebarCloudSessionRow({
             </button>
           ) : null}
           <span className="flex-1" />
-          {project ? (
-            <span className="pointer-events-none relative max-w-[35%] shrink-0 truncate text-[11px] text-muted-foreground group-hover/cloud-row:hidden">
-              {project}
-            </span>
-          ) : null}
           {downloading !== null ? (
             <span className="pointer-events-none relative flex shrink-0 items-center gap-1 text-[11px] text-muted-foreground">
               <LoaderCircle aria-hidden className="size-3 animate-spin" />

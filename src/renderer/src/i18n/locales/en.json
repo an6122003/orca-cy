@@ -488,7 +488,9 @@
       "phoneNoFolder": "This session has no folder Orca can open it in, so it opens only on the computer.",
       "phoneFolderMissing": "This session’s folder isn’t on the computer anymore: {{folder}}",
       "phoneStillBlocked": "{{folder}} is in Orca now, but the session still can’t open as a chat. Try again in a moment, or open it on the computer.",
-      "cloudOpenOnce": "Click “{{title}}” to open it in Orca once first, so Orca can find it on claude.ai."
+      "cloudOpenOnce": "Click “{{title}}” to open it in Orca once first, so Orca can find it on claude.ai.",
+      "cloudNoProject": "No project",
+      "cloudOnComputer": "Runs on a computer"
     },
     "threadsSplit": {
       "resize": "Resize threads"

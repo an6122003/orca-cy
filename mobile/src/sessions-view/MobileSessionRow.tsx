@@ -1,4 +1,4 @@
-import { ChevronDown, Cloud, CornerDownRight, GitFork } from 'lucide-react-native'
+import { ChevronDown, Cloud, CornerDownRight, GitFork, Monitor } from 'lucide-react-native'
 import { ActivityIndicator, Animated, Pressable, Text, View } from 'react-native'
 import { MobileAgentIcon } from '../components/icons/MobileAgentIcon'
 import { useWorkingPulse } from '../components/motion/use-working-motion'
@@ -52,8 +52,6 @@ export type MobileSessionRowProps = {
   state: MobileSessionsViewState
   /** The app that holds it, for its icon: `claude`, `codex`… Cloud rows, as on the computer, have none. */
   agent: string | null
-  /** The project a cloud session works in, before the row's end. */
-  project?: string | null
   /** Words at the row's end when no dot shows: a cloud session's age. */
   trailing?: string | null
   /** How many parents it sits under. */
@@ -129,11 +127,6 @@ export function MobileSessionRow(props: MobileSessionRowProps) {
       >
         {props.title}
       </Text>
-      {props.project ? (
-        <Text style={[styles.trailing, styles.project]} numberOfLines={1}>
-          {props.project}
-        </Text>
-      ) : null}
       {props.busy ? (
         <ActivityIndicator size="small" color={colors.textSecondary} />
       ) : state ? (
@@ -155,6 +148,8 @@ const MAX_GROUP_BOTS = 3
 export function MobileSessionGroupHeader(props: {
   label: string
   cloud?: boolean
+  /** A cloud project whose sessions run on someone's computer. */
+  onComputer?: boolean
   /** The Orca project's mark, as the desktop header draws it. */
   mark?: { icon: unknown; color: string } | null
   /** Bots that work on the group's folder. */
@@ -188,6 +183,7 @@ export function MobileSessionGroupHeader(props: {
       <Text style={styles.headerLabel} numberOfLines={1}>
         {props.label}
       </Text>
+      {props.onComputer ? <Monitor size={14} color={colors.textMuted} /> : null}
       <View style={props.collapsed ? styles.chevronFolded : undefined}>
         <ChevronDown size={14} color={colors.textMuted} />
       </View>
@@ -237,7 +233,6 @@ const stylesSheet = themedStyleSheet((colors) => ({
   titleActive: { fontWeight: '500' },
   titleNeedsYou: { color: colors.agentQuestionText },
   trailing: { ...type.meta, flexShrink: 0, color: colors.textMuted },
-  project: { maxWidth: '35%' },
   dotBox: { width: 16, height: 16, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 8, height: 8, borderRadius: radii.pill },
   header: {
