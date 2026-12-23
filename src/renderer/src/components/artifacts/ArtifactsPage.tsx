@@ -37,7 +37,11 @@ function focusIfDropped(
   })
 }
 
-export default function ArtifactsPage(): React.JSX.Element {
+export default function ArtifactsPage({
+  sourceSwitch
+}: {
+  sourceSwitch?: React.ReactNode
+}): React.JSX.Element {
   const t = useTranslate()
   const closePage = appStoreActions.closeArtifactsPage
   const authStatus = useAppStoreKey('orcaProfileAuthStatus')
@@ -145,6 +149,7 @@ export default function ArtifactsPage(): React.JSX.Element {
       <RailPageHeader
         title={t('auto.components.artifacts.ArtifactsPage.title', 'Artifacts')}
         count={artifactCount}
+        scope={sourceSwitch}
         actions={
           signedIn ? (
             <RailPageRefreshButton
