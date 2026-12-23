@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { MonitorUp } from 'lucide-react'
 import { DropdownMenuItem } from '@/components/ui/dropdown-menu'
 import { useTranslate } from '@/i18n/use-translate'
@@ -21,9 +22,11 @@ export function OpenInClaudeAppMenuItem({
   disabled?: boolean
 }): React.JSX.Element | null {
   const t = useTranslate()
-  const local = useAppStore(
-    (state) =>
-      getAiVaultResumeWorkspaceExecutionHostId(state, workspaceId) === LOCAL_EXECUTION_HOST_ID
+  // Read once: the item mounts with its menu, and a workspace doesn't change hosts while it is open.
+  const [local] = useState(
+    () =>
+      getAiVaultResumeWorkspaceExecutionHostId(useAppStore.getState(), workspaceId) ===
+      LOCAL_EXECUTION_HOST_ID
   )
   if (!local || isWebClientLocation()) {
     return null
