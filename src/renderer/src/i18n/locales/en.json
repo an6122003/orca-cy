@@ -27223,6 +27223,17 @@
       "web": {
         "pairFromTerminal": "To pair a phone with this server, open a terminal and run `orca pair --mobile`."
       }
+    },
+    "artifacts": {
+      "source": "Artifacts from",
+      "sourceOrca": "Orca",
+      "sourceClaude": "Claude",
+      "claude": {
+        "failed": "Could not open claude.ai",
+        "account": "Claude account",
+        "back": "Back",
+        "openInTab": "Open in a browser tab"
+      }
     }
   },
   "dashboardPopout": {
