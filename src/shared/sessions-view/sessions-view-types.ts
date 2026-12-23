@@ -71,7 +71,7 @@ export type SessionsViewSnapshot = {
 
 export type SessionsViewCloudSession = {
   title: string
-  /** The project (repository) it works in; null when claude.ai names none. */
+  /** The repository (`owner/repo`) it works in; null when claude.ai names none. */
   project: string | null
   /** How deep it sits under the session it was forked or started from; 0 at the top. */
   depth: number

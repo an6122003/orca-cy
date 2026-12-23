@@ -22,7 +22,6 @@ import {
   orcaClaudeAccountIdForLogin
 } from './sidebar-cloud-sessions'
 import { ALL_PROFILES, shortProfileLabels } from './sidebar-profile-filter'
-import { cloudProjectName } from './use-cloud-session-details'
 import { IDLE_CLOUD_ROW, type CloudRowState } from './use-cloud-row-state'
 import { currentRemoteClaudeChats, remoteClaudeChatForRow } from './remote-claude-chats'
 import { openRemoteClaudeSession } from './open-remote-claude-session'
@@ -172,7 +171,7 @@ async function cloudProfiles(): Promise<SessionsViewCloudProfile[]> {
                   const linked = remoteClaudeChatForRow(chats, profile.id, session.title)
                   return {
                     title: session.title,
-                    project: detail ? cloudProjectName(detail) : null,
+                    project: detail?.repository ?? null,
                     depth,
                     fork: detail?.fork ?? false,
                     origin: session.origin,

@@ -10340,7 +10340,8 @@
     "showMore": "Show {{count}} more",
     "showFewer": "Show fewer",
     "opensOnComputer": "This session opens only on the computer, in the app that started it.",
-    "allProfiles": "All"
+    "allProfiles": "All",
+    "noProject": "No project"
   },
   "activity": {
     "access": {

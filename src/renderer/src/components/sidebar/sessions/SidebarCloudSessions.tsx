@@ -17,6 +17,10 @@ import type {
   ClaudeCloudSession,
   ClaudeDesktopProfileLogin
 } from '../../../../../shared/claude-desktop/claude-desktop-session-types'
+import {
+  REMOTE_CONTROL_ORIGIN,
+  groupCloudRowsByProject
+} from '../../../../../shared/sessions-view/cloud-project-groups'
 import { useClaudeDesktopProfileNames } from '../../status-bar/accounts/claude-desktop-profile-names'
 import {
   CLAUDE_CLOUD_SESSIONS_URL,
@@ -31,7 +35,8 @@ import { openRemoteClaudeSession } from './open-remote-claude-session'
 import { useRedownloadRemoteClaudeSession } from './use-redownload-remote-claude-session'
 import { useClaudeCloudSessions } from './use-claude-cloud-sessions'
 import { SidebarCloudSessionRow } from './SidebarCloudSessionRow'
-import { nestCloudSessions } from './sidebar-cloud-nesting'
+import { SidebarCloudProjectGroup } from './SidebarCloudProjectGroup'
+import { nestCloudSessions, type CloudTreeRow } from './sidebar-cloud-nesting'
 import type { CloudRowState } from './use-cloud-row-state'
 import type { CloudSessionLinkActions } from './use-cloud-session-links'
 
@@ -111,6 +116,54 @@ function CloudProfile({
     if (!openLocal(profile.id, session.title)) {
       openRemote(profile, session.title)
     }
+  }
+  const row = ({
+    session,
+    key,
+    depth,
+    children
+  }: CloudTreeRow<ClaudeCloudSession>): React.JSX.Element => (
+    <SidebarCloudSessionRow
+      key={`${session.index}:${session.title}`}
+      session={session}
+      details={detailsOf(session.title)}
+      state={rowState(profile.id, session.title)}
+      onOpen={() => pick(session)}
+      onRedownload={() => redownload(profile, session.title)}
+      links={linkActions({
+        profileId: profile.id,
+        accountKey: account.key,
+        title: session.title,
+        details: detailsOf(session.title)
+      })}
+      depth={depth}
+      subSessions={
+        key && children > 0
+          ? { count: children, open: !folded.has(key), onToggle: () => fold(key) }
+          : null
+      }
+    />
+  )
+  const sessionRows = (sessions: readonly ClaudeCloudSession[]): React.ReactNode => {
+    const rows = nestCloudSessions(sessions, (session) => detailsOf(session.title), folded)
+    const groups = groupCloudRowsByProject(rows, {
+      depth: (one) => one.depth,
+      repository: (one) => detailsOf(one.session.title)?.repository ?? null
+    })
+    // Until claude.ai says where any of them works, a lone "No project" would say nothing.
+    if (groups.every((group) => group.repository === null)) {
+      return rows.map(row)
+    }
+    return groups.map((group) => (
+      <SidebarCloudProjectGroup
+        key={group.repository ?? ''}
+        label={group.label}
+        repository={group.repository}
+        onComputer={group.rows.some((one) => one.session.origin === REMOTE_CONTROL_ORIGIN)}
+      >
+        {group.rows.map(row)}
+      </SidebarCloudProjectGroup>
+    ))
   }
   const label = showName
     ? t('sidebar.sessions.cloudSessionsOf', 'Cloud · {{profile}}', { profile: profile.label })
@@ -208,30 +261,7 @@ function CloudProfile({
               {t('sidebar.sessions.cloudEmpty', 'No cloud sessions')}
             </div>
           ) : (
-            nestCloudSessions(state.sessions, (session) => detailsOf(session.title), folded).map(
-              ({ session, key, depth, children }) => (
-                <SidebarCloudSessionRow
-                  key={`${session.index}:${session.title}`}
-                  session={session}
-                  details={detailsOf(session.title)}
-                  state={rowState(profile.id, session.title)}
-                  onOpen={() => pick(session)}
-                  onRedownload={() => redownload(profile, session.title)}
-                  links={linkActions({
-                    profileId: profile.id,
-                    accountKey: account.key,
-                    title: session.title,
-                    details: detailsOf(session.title)
-                  })}
-                  depth={depth}
-                  subSessions={
-                    key && children > 0
-                      ? { count: children, open: !folded.has(key), onToggle: () => fold(key) }
-                      : null
-                  }
-                />
-              )
-            )
+            sessionRows(state.sessions)
           )}
         </div>
       ) : null}

@@ -8,6 +8,10 @@ import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useNow } from '../hooks/use-now'
 import { spacing, type } from '../theme/mobile-theme'
 import { themedStyleSheet, useThemedStyles } from '../theme/themed-styles'
+import {
+  REMOTE_CONTROL_ORIGIN,
+  groupCloudRowsByProject
+} from '../../../src/shared/sessions-view/cloud-project-groups'
 import type { useMobileSessionsView } from './use-mobile-sessions-view'
 import {
   MobileSessionGroupHeader,
@@ -48,10 +52,19 @@ function filtered(
   return {
     profiles: profiles
       .map((profile) => ({
-        ...profile,
-        sessions: profile.sessions.filter((session) => matches(session.title, query))
+        profile,
+        // Grouped before filtering, so a found sub-session stays under its parent's project.
+        projects: groupCloudRowsByProject(profile.sessions, {
+          depth: (session) => session.depth ?? 0,
+          repository: (session) => session.project ?? null
+        })
+          .map((project) => ({
+            ...project,
+            rows: project.rows.filter((session) => matches(session.title, query))
+          }))
+          .filter((project) => project.rows.length > 0)
       }))
-      .filter((profile) => query === '' || profile.sessions.length > 0),
+      .filter(({ projects }) => query === '' || projects.length > 0),
     groups: groups
       .map((group) => ({ ...group, rows: group.rows.filter((row) => matches(row.title, query)) }))
       .filter((group) => group.rows.length > 0)
@@ -139,6 +152,29 @@ export function MobileSessionsViewBody({
   // A search shows every match, folded or not.
   const isOpen = (key: string) => searching || !collapsed.has(key)
   const toggle = (key: string) => setCollapsed((set) => toggled(set, key))
+  const cloudRow = (
+    profile: MobileSessionsViewCloudProfile,
+    session: MobileSessionsViewCloudSession
+  ) => {
+    const id = `${profile.id}\n${session.title}`
+    return (
+      <MobileSessionRow
+        key={id}
+        title={session.title}
+        state={session.state}
+        agent="claude"
+        depth={session.depth ?? 0}
+        fork={session.fork ?? false}
+        trailing={session.updated}
+        busy={view.busyId === id}
+        disabled={!connected}
+        onPress={() => void view.openCloud(profile, session)}
+        onLongPress={
+          connected && session.chat ? () => setRedownload({ profile, session }) : undefined
+        }
+      />
+    )
+  }
   return (
     <>
       {offered.length > 0 && hostId ? (
@@ -159,7 +195,7 @@ export function MobileSessionsViewBody({
         />
       ) : null}
       {view.cloudError ? <Text style={styles.note}>{view.cloudError}</Text> : null}
-      {profiles.map((profile, index) => {
+      {profiles.map(({ profile, projects }, index) => {
         const key = `cloud:${profile.id}`
         return (
           <View key={key}>
@@ -173,27 +209,27 @@ export function MobileSessionsViewBody({
             {isOpen(key) ? (
               <View style={styles.cloudRows}>
                 {profile.problem ? <Text style={styles.note}>{profile.problem}</Text> : null}
-                {profile.sessions.map((session) => {
-                  const id = `${profile.id}\n${session.title}`
+                {projects.map((project, at) => {
+                  const projectKey = `${key}:${project.repository ?? ''}`
+                  // Without one named project, a lone "No project" would say nothing.
+                  const named = projects.some((one) => one.repository !== null)
                   return (
-                    <MobileSessionRow
-                      key={id}
-                      title={session.title}
-                      state={session.state}
-                      agent="claude"
-                      depth={session.depth ?? 0}
-                      fork={session.fork ?? false}
-                      project={(session.depth ?? 0) === 0 ? session.project : null}
-                      trailing={session.updated}
-                      busy={view.busyId === id}
-                      disabled={!connected}
-                      onPress={() => void view.openCloud(profile, session)}
-                      onLongPress={
-                        connected && session.chat
-                          ? () => setRedownload({ profile, session })
-                          : undefined
-                      }
-                    />
+                    <View key={projectKey}>
+                      {named ? (
+                        <MobileSessionGroupHeader
+                          label={project.label ?? t('sessionsView.noProject', 'No project')}
+                          onComputer={project.rows.some(
+                            (session) => session.origin === REMOTE_CONTROL_ORIGIN
+                          )}
+                          collapsed={!isOpen(projectKey)}
+                          first={at === 0}
+                          onToggle={() => toggle(projectKey)}
+                        />
+                      ) : null}
+                      {!named || isOpen(projectKey)
+                        ? project.rows.map((session) => cloudRow(profile, session))
+                        : null}
+                    </View>
                   )
                 })}
               </View>
