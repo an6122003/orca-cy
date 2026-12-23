@@ -3,6 +3,7 @@
 
 import type { ClaudeRemoteSessionDetails } from '../../shared/claude-remote/claude-remote-session-types'
 import { ClaudeRemoteApiError, type ClaudeRemoteApi } from './claude-remote-api'
+import { claudeRemoteProviderSessionId } from './claude-remote-registry'
 
 // A worker in any other state is running a turn.
 const IDLE_WORKER = new Set(['idle', 'stopped', 'exited', 'offline', 'terminated'])
@@ -67,10 +68,12 @@ export function claudeRemoteSessionDetails(row: unknown): ClaudeRemoteSessionDet
   const client = isRecord(row.client_metadata) ? row.client_metadata : null
   const worker = text(row.worker_status)
   const bucket = text(row.status_bucket)
+  const id = text(row.id)
   const needsYou = bucket === 'blocked' || worker === 'requires_action'
   return {
     title,
-    id: text(row.id),
+    id,
+    orcaId: id ? claudeRemoteProviderSessionId(id) : null,
     parentId: text(client?.displayParentSessionId),
     working: !needsYou && worker !== null && !IDLE_WORKER.has(worker),
     needsYou,

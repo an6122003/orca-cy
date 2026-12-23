@@ -14,11 +14,13 @@ import { useTranslate } from '@/i18n/use-translate'
 import { isAgentRowUnvisited } from '@/components/sidebar/workspace-card/activity/worktree-card-agent-ack-inputs'
 import { CopyTabIdMenuItem } from '@/components/tab-bar/pane-actions/CopyTabIdMenuItem'
 import { NativeChatCliForkMenuItems } from '@/components/tab-bar/session-actions/NativeChatCliForkMenuItems'
+import { OpenInClaudeAppMenuItem } from '../open/OpenInClaudeAppMenuItem'
 import { resolveAgentRowMenuTab, type AgentRowMenuTarget } from './agent-row-menu-target'
 
 export function AgentRowAwareMenuContent({
   agentRow,
   worktreeId,
+  worktreePath,
   openedFromKeyboard,
   onClose,
   children,
@@ -26,6 +28,7 @@ export function AgentRowAwareMenuContent({
 }: React.ComponentProps<typeof DropdownMenuContent> & {
   agentRow: AgentRowMenuTarget | null
   worktreeId: string
+  worktreePath: string
   openedFromKeyboard: boolean
   onClose: () => void
 }): React.JSX.Element {
@@ -55,6 +58,7 @@ export function AgentRowAwareMenuContent({
             key={agentRow.event.timeStamp}
             target={agentRow}
             worktreeId={worktreeId}
+            worktreePath={worktreePath}
             onClose={onClose}
           />
           <DropdownMenuSeparator />
@@ -78,10 +82,12 @@ export function AgentRowAwareMenuContent({
 function AgentRowMenuItems({
   target,
   worktreeId,
+  worktreePath,
   onClose
 }: {
   target: AgentRowMenuTarget
   worktreeId: string
+  worktreePath: string
   onClose: () => void
 }): React.JSX.Element {
   const t = useTranslate()
@@ -126,6 +132,13 @@ function AgentRowMenuItems({
         <CopyTabIdMenuItem
           reference={tab.reference}
           label={t('components.sidebar.agentRowMenu.copyId', 'Copy ID')}
+        />
+      ) : null}
+      {tab?.localChat?.nativeChat.agent === 'claude' ? (
+        <OpenInClaudeAppMenuItem
+          workspaceId={worktreeId}
+          path={worktreePath}
+          chatId={tab.localChat.nativeChat.sessionId}
         />
       ) : null}
       {tab?.localChat ? (

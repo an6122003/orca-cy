@@ -13,7 +13,12 @@ const HEADERS = {
   'anthropic-version': '2023-06-01',
   'anthropic-beta': 'ccr-byoc-2025-07-29'
 }
+// Marks what Orca posts as a person's: an event naming no client can read as the session's own.
+const CLIENT = { 'anthropic-client-platform': 'orca' }
 const PAGE = 500
+const NEWEST_PAGE = 200
+/** Live-view traffic that is no part of the conversation. */
+const TRANSPORT_EVENTS = ['stream_event', 'control_request', 'control_response', 'rate_limit_event']
 
 export class ClaudeRemoteApiError extends Error {
   constructor(
@@ -42,12 +47,20 @@ export type ClaudeRemoteEventPage = {
   hasMore: boolean
 }
 
+export type ClaudeRemoteNewestEvents = {
+  /** Newest first. */
+  events: { event: Record<string, unknown>; at: string | null }[]
+  /** Reads on into older events; null at the session's start. */
+  nextCursor: string | null
+}
+
 export type ClaudeRemoteApi = {
   listSessions(cursor: string | null): Promise<{
     sessions: ClaudeRemoteSessionSummary[]
     nextCursor: string | null
   }>
   readEvents(sessionId: string, afterId: string | null): Promise<ClaudeRemoteEventPage>
+  readNewestEvents(sessionId: string, cursor: string | null): Promise<ClaudeRemoteNewestEvents>
   postEvent(sessionId: string, payload: Record<string, unknown>): Promise<void>
 }
 
@@ -81,7 +94,10 @@ export function claudeRemoteApi(partition: string): ClaudeRemoteApi {
     const response = await client.fetchFromPartition(partition, `${ORIGIN}${path}`, {
       ...init,
       credentials: 'include',
-      headers: { ...HEADERS, ...(init.body ? { 'Content-Type': 'application/json' } : {}) }
+      headers: {
+        ...HEADERS,
+        ...(init.body ? { ...CLIENT, 'Content-Type': 'application/json' } : {})
+      }
     })
     if (!response.ok) {
       throw new ClaudeRemoteApiError(await errorMessage(response), response.status)
@@ -114,6 +130,24 @@ export function claudeRemoteApi(partition: string): ClaudeRemoteApi {
         events: data.filter(isRecord),
         lastId: (isRecord(body) ? text(body.last_id) : null) ?? afterId,
         hasMore: isRecord(body) && body.has_more === true
+      }
+    },
+    async readNewestEvents(sessionId, cursor) {
+      const query = new URLSearchParams([
+        ['limit', String(NEWEST_PAGE)],
+        ['sort_order', 'desc'],
+        ...(cursor ? [['cursor', cursor]] : []),
+        ...TRANSPORT_EVENTS.map((type) => ['exclude_types', type])
+      ])
+      const body = await call(`/v1/code/sessions/${encodeURIComponent(sessionId)}/events?${query}`)
+      const data = isRecord(body) && Array.isArray(body.data) ? body.data : []
+      return {
+        events: data.flatMap((entry) =>
+          isRecord(entry) && isRecord(entry.payload)
+            ? [{ event: entry.payload, at: text(entry.created_at) }]
+            : []
+        ),
+        nextCursor: isRecord(body) ? text(body.next_cursor) : null
       }
     },
     async postEvent(sessionId, payload) {

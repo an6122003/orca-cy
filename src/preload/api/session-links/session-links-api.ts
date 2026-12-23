@@ -21,7 +21,7 @@ export type SessionLinksApi = {
   /** Names Orca's Claude logins after the Desktop profile signed in to the same account. */
   getClaudeDesktopProfileNames: () => Promise<ClaudeDesktopProfileNames>
   /** Adds a Claude Code session to a Desktop profile's sidebar (once) and opens it there; Desktop's
-   *  own profile when none is named. */
+   *  own profile when none is named. A cloud session opens by claude.ai's id or its chat's. */
   openInClaudeDesktop: (args: {
     sessionId: string
     background?: boolean
@@ -74,5 +74,7 @@ export type SessionLinksApi = {
     sessionId: string
     title: string
     attached: boolean
+    /** A cloud session: what Orca needs to read and message it for the bot. */
+    cloud?: { remoteId: string; partition: string }
   }) => Promise<void>
 }

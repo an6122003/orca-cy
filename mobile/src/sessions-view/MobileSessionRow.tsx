@@ -52,6 +52,8 @@ export type MobileSessionRowProps = {
   state: MobileSessionsViewState
   /** The app that holds it, for its icon: `claude`, `codex`… Cloud rows, as on the computer, have none. */
   agent: string | null
+  /** The project a cloud session works in, before the row's end. */
+  project?: string | null
   /** Words at the row's end when no dot shows: a cloud session's age. */
   trailing?: string | null
   /** How many parents it sits under. */
@@ -127,6 +129,11 @@ export function MobileSessionRow(props: MobileSessionRowProps) {
       >
         {props.title}
       </Text>
+      {props.project ? (
+        <Text style={[styles.trailing, styles.project]} numberOfLines={1}>
+          {props.project}
+        </Text>
+      ) : null}
       {props.busy ? (
         <ActivityIndicator size="small" color={colors.textSecondary} />
       ) : state ? (
@@ -230,6 +237,7 @@ const stylesSheet = themedStyleSheet((colors) => ({
   titleActive: { fontWeight: '500' },
   titleNeedsYou: { color: colors.agentQuestionText },
   trailing: { ...type.meta, flexShrink: 0, color: colors.textMuted },
+  project: { maxWidth: '35%' },
   dotBox: { width: 16, height: 16, alignItems: 'center', justifyContent: 'center' },
   dot: { width: 8, height: 8, borderRadius: radii.pill },
   header: {

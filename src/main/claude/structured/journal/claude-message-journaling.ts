@@ -21,6 +21,7 @@ import {
   type ClaudeToolUse
 } from './claude-structured-item-translation'
 import { claudeEnvelopeStopHookFeedbackRow } from './claude-stop-hook-feedback'
+import { journalClaudeViewerPrompt } from './claude-viewer-prompt'
 import { AGENT_SESSION_GOAL_CHECK_PRESENTATION } from '../../../../shared/agent-session/thread-goals/agent-session-goal-check-display'
 import {
   appendUnmodeledContent,
@@ -190,6 +191,7 @@ export function journalClaudeMessage(
     }
     changed = true
   }
+  changed = journalClaudeViewerPrompt(ctx, message, envelope, observedAt) || changed
   const stopHookFeedback = claudeEnvelopeStopHookFeedbackRow(envelope)
   if (stopHookFeedback) {
     const goalCheck = ctx.threadGoal.recordGoalCheck(envelope)

@@ -58,6 +58,8 @@ const groupSchema = z.object({
 
 const cloudSessionSchema = z.object({
   title: z.string(),
+  // Older computers do not send it.
+  project: z.string().nullable().optional().catch(null),
   depth: z.number().int().min(0).optional().catch(0),
   fork: z.boolean().optional().catch(false),
   origin: z.string(),

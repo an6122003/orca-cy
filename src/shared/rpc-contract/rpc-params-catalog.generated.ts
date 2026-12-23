@@ -447,6 +447,10 @@ import {
   StartImageUpload
 } from './clipboard/clipboard-params'
 import {
+  CloudSessionReadParams,
+  CloudSessionSendParams
+} from './cloud-sessions/cloud-session-params'
+import {
   ComputerCapabilitiesParams,
   ComputerPermissionsStatusParams
 } from './computer/computer-params'
@@ -1828,6 +1832,9 @@ export const RPC_PARAMS_BY_METHOD = {
   'clipboard.commitImageUpload': CommitImageUpload,
   'clipboard.saveImageAsTempFile': SaveImageAsTempFile,
   'clipboard.startImageUpload': StartImageUpload,
+  'cloudSession.list': null,
+  'cloudSession.read': CloudSessionReadParams,
+  'cloudSession.send': CloudSessionSendParams,
   'computer.capabilities': ComputerCapabilitiesParams,
   'computer.click': Click,
   'computer.drag': DragOfComputerSchemasParams,

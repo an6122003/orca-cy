@@ -155,11 +155,12 @@ export default function SidebarSessionsList({
     requestDelete
   })
 
-  const { groups, describe, linkActions, profiles, botsForFolder } = useSidebarSessionLinks({
-    sessions,
-    getLiveState: paneActions.getSessionLiveState,
-    settings: resumeTargetState.settings
-  })
+  const { groups, describe, linkActions, cloudLinkActions, profiles, botsForFolder } =
+    useSidebarSessionLinks({
+      sessions,
+      getLiveState: paneActions.getSessionLiveState,
+      settings: resumeTargetState.settings
+    })
   const { rowState: cloudRowState, isCloudChat } = useCloudRowState(sessions, describe)
   const [collapsedGroups, setCollapsedGroups] = useState<ReadonlySet<string>>(() => new Set())
   const toggleGroup = useCallback((key: string) => setCollapsedGroups(toggled(key)), [])
@@ -294,6 +295,7 @@ export default function SidebarSessionsList({
         worktreeId={activeWorktreeId ?? null}
         openLocal={openLocal}
         rowState={cloudRowState}
+        linkActions={cloudLinkActions}
       />
       {merged.length === 0 ? (
         <div className="px-2 py-1.5 text-[13px] text-muted-foreground">

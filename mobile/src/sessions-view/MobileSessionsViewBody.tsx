@@ -183,6 +183,7 @@ export function MobileSessionsViewBody({
                       agent="claude"
                       depth={session.depth ?? 0}
                       fork={session.fork ?? false}
+                      project={(session.depth ?? 0) === 0 ? session.project : null}
                       trailing={session.updated}
                       busy={view.busyId === id}
                       disabled={!connected}
