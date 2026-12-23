@@ -41,7 +41,7 @@ export type SessionsViewRow = {
   profileIds: string[]
 }
 
-/** A bot that works on a group's folder, drawn as the desktop draws its picture. */
+/** A bot on this computer, drawn as the desktop draws its picture. */
 export type SessionsViewBot = Pick<Bot, 'id' | 'name' | 'avatar' | 'avatarColor' | 'avatarOutfit'>
 
 /** A project's mark as the sidebar draws it: its icon and the color behind letters and glyphs. */
@@ -86,6 +86,10 @@ export type SessionsViewCloudSession = {
   state: SessionsViewRowState
   /** Its chat on this computer, once opened. */
   chat: SessionsViewChat | null
+  /** Its page on claude.ai; null until claude.ai says which session the row is. */
+  webUrl: string | null
+  /** The bots that have it; null while it can't be given to one, for the same reason. */
+  botIds: string[] | null
 }
 
 export type SessionsViewCloudProfile = {
@@ -102,12 +106,22 @@ export type SessionsViewRequest =
   | { kind: 'open-cloud'; profileId: string; title: string }
   /** Deletes its chat on the computer and downloads the session afresh, as the sidebar's menu does. */
   | { kind: 'redownload-cloud'; profileId: string; title: string }
+  /** Adds the session to a bot's list or takes it off, as the sidebar menu's "Give to bot" does. */
+  | {
+      kind: 'give-cloud'
+      profileId: string
+      title: string
+      botId: string
+      attached: boolean
+    }
   /** Adds a row's recorded folder to Orca when no project holds it, then says how it resumes. */
   | { kind: 'prepare-resume'; rowId: string }
 
 export type SessionsViewReply =
   | { kind: 'snapshot'; snapshot: SessionsViewSnapshot | null }
-  | { kind: 'cloud'; profiles: SessionsViewCloudProfile[] }
+  /** `bots`: those on this computer, which a session can be given to. */
+  | { kind: 'cloud'; profiles: SessionsViewCloudProfile[]; bots: SessionsViewBot[] }
   | { kind: 'open-cloud'; chat: SessionsViewChat }
+  | { kind: 'give-cloud' }
   | { kind: 'prepare-resume'; resume: SessionsViewResume }
   | { kind: 'error'; message: string }

@@ -3,7 +3,6 @@ import { Text, View } from 'react-native'
 import { CircleAlert, History } from 'lucide-react-native'
 import { MobileSegmentedControl } from '../components/controls/MobileSegmentedControl'
 import { MobileStateView } from '../components/feedback/MobileStateView'
-import { ConfirmModal } from '../components/sheets/ConfirmModal'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { useNow } from '../hooks/use-now'
 import { spacing, type } from '../theme/mobile-theme'
@@ -13,6 +12,7 @@ import {
   groupCloudRowsByProject
 } from '../../../src/shared/sessions-view/cloud-project-groups'
 import type { useMobileSessionsView } from './use-mobile-sessions-view'
+import { MobileCloudSessionMenu, cloudSessionHasMenu } from './MobileCloudSessionMenu'
 import {
   MobileSessionGroupHeader,
   MobileSessionMoreRow,
@@ -127,11 +127,11 @@ export function MobileSessionsViewBody({
   const searching = search.trim() !== ''
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set())
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set())
-  // Long-press on an opened cloud row offers the sidebar menu's "Download again".
-  const [redownload, setRedownload] = useState<{
-    profile: MobileSessionsViewCloudProfile
-    session: MobileSessionsViewCloudSession
-  } | null>(null)
+  // Long-press on a cloud row offers what a right-click on it does on the computer.
+  const [menu, setMenu] = useState<{
+    row: { profileId: string; title: string } | null
+    open: boolean
+  }>({ row: null, open: false })
 
   if (view.groups === undefined && view.profiles === undefined) {
     return (
@@ -170,7 +170,9 @@ export function MobileSessionsViewBody({
         disabled={!connected}
         onPress={() => void view.openCloud(profile, session)}
         onLongPress={
-          connected && session.chat ? () => setRedownload({ profile, session }) : undefined
+          connected && cloudSessionHasMenu(session, view.cloudBots)
+            ? () => setMenu({ row: { profileId: profile.id, title: session.title }, open: true })
+            : undefined
         }
       />
     )
@@ -296,24 +298,11 @@ export function MobileSessionsViewBody({
           </View>
         )
       })}
-      <ConfirmModal
-        visible={redownload !== null}
-        title={t('sessionsView.redownloadTitle', 'Download “{{title}}” again?', {
-          title: redownload?.session.title ?? ''
-        })}
-        message={t(
-          'sessionsView.redownloadBody',
-          'Its chat is replaced by a fresh copy from claude.ai, subagents included. The session on claude.ai does not change.'
-        )}
-        confirmLabel={t('sessionsView.redownload', 'Download again')}
-        onConfirm={() => {
-          const picked = redownload
-          setRedownload(null)
-          if (picked) {
-            void view.redownloadCloud(picked.profile, picked.session)
-          }
-        }}
-        onCancel={() => setRedownload(null)}
+      <MobileCloudSessionMenu
+        view={view}
+        row={menu.row}
+        open={menu.open}
+        onClose={() => setMenu((shown) => ({ ...shown, open: false }))}
       />
     </>
   )

@@ -29,7 +29,7 @@ const rowSchema = z.object({
 const profileSchema = z.object({ id: z.string(), label: z.string(), short: z.string() })
 
 // A bot's picture fields, as the desktop stores them; one it can't read falls back to its initial.
-const groupBotSchema = z.object({
+const botSchema = z.object({
   id: z.string(),
   name: z.string(),
   avatar: z.string().nullable().catch(null),
@@ -53,7 +53,7 @@ const groupSchema = z.object({
   rows: z.array(rowSchema),
   // Older desktops send neither; the icon is read as a project icon when drawn.
   mark: z.object({ icon: z.unknown(), color: z.string() }).nullable().optional().catch(null),
-  bots: z.array(groupBotSchema).optional().catch([])
+  bots: z.array(botSchema).optional().catch([])
 })
 
 const cloudSessionSchema = z.object({
@@ -68,7 +68,10 @@ const cloudSessionSchema = z.object({
   effort: z.string().nullable(),
   context: z.object({ used: z.number(), max: z.number() }).nullable(),
   state: stateSchema,
-  chat: chatSchema.nullable()
+  chat: chatSchema.nullable(),
+  // Its claude.ai page and the bots that have it; older computers send neither.
+  webUrl: z.string().startsWith('https://claude.ai/').nullable().optional().catch(null),
+  botIds: z.array(z.string()).nullable().optional().catch(null)
 })
 
 const cloudProfileSchema = z.object({
@@ -85,7 +88,7 @@ export type MobileSessionsViewCloudProfile = z.infer<typeof cloudProfileSchema>
 export type MobileSessionsViewChat = z.infer<typeof chatSchema>
 export type MobileSessionsViewResume = z.infer<typeof resumeSchema>
 export type MobileSessionsViewProfile = z.infer<typeof profileSchema>
-export type MobileSessionsViewGroupBot = z.infer<typeof groupBotSchema>
+export type MobileSessionsViewBot = z.infer<typeof botSchema>
 export type MobileSessionsViewState = z.infer<typeof stateSchema>
 
 export const sessionsViewSnapshotRead = bindDeferredRpcOperation(
@@ -115,7 +118,13 @@ export const sessionsViewCloudRead = bindDeferredRpcOperation(
     method: 'sessionsView.cloud',
     acceptance: 'require-result-or-throw-message',
     barrier: 'after-caller-barrier',
-    read: rpcResultVariant('cloud', z.object({ profiles: z.array(cloudProfileSchema) }))
+    read: rpcResultVariant(
+      'cloud',
+      z.object({
+        profiles: z.array(cloudProfileSchema),
+        bots: z.array(botSchema).optional().catch([])
+      })
+    )
   })
 )
 
@@ -136,6 +145,16 @@ export const sessionsViewRedownloadCloudWrite = bindDeferredRpcOperation(
     acceptance: 'require-result-or-throw-message',
     barrier: 'after-caller-barrier',
     read: rpcResultVariant('open-cloud', z.object({ chat: chatSchema }))
+  })
+)
+
+export const sessionsViewGiveCloudWrite = bindDeferredRpcOperation(
+  defineRpcOperation({
+    name: 'sessionsView.mobile-give-cloud',
+    method: 'sessionsView.giveCloud',
+    acceptance: 'require-result-or-throw-message',
+    barrier: 'after-caller-barrier',
+    read: rpcResultVariant('give-cloud', z.object({}))
   })
 )
 

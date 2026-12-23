@@ -2,6 +2,7 @@
 
 import { defineMethod } from '../../core'
 import {
+  SessionsViewGiveCloudParams,
   SessionsViewOpenCloudParams,
   SessionsViewPrepareResumeParams
 } from '../../../../../shared/rpc-contract/sessions-view/sessions-view-params'
@@ -86,6 +87,14 @@ export const SESSIONS_VIEW_METHODS = [
         { kind: 'redownload-cloud', profileId: params.profileId, title: params.title },
         OPEN_TIMEOUT_MS
       )
+  }),
+  defineMethod({
+    name: 'sessionsView.giveCloud',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: SessionsViewGiveCloudParams,
+    handler: async (params, { runtime }) =>
+      askDesktop(runtime, { kind: 'give-cloud', ...params }, READ_TIMEOUT_MS)
   }),
   // The phone names the row only; the computer reads its folder from its own session record.
   defineMethod({
