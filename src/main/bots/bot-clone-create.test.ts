@@ -180,6 +180,8 @@ describe('duplicating a bot', () => {
       expect(read(bot, 'skills', 'orders', 'SKILL.md')).toBe('Orders skill')
       expect(read(bot, 'skills', 'older', 'SKILL.md')).toBe('Older skill')
       expect(readlinkSync(join(home(bot), 'skills', 'shared'))).toBe(shared)
+      // Linked for its agent already, so Settings lists them before its first chat.
+      expect(read(bot, '.claude', 'skills', 'orders', 'SKILL.md')).toBe('Orders skill')
     }
   )
 

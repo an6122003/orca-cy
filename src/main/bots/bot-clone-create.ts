@@ -12,6 +12,7 @@ import { BOT_AGENT_SKILLS_FOLDERS, BOT_OWN_SKILLS_FOLDER } from '../../shared/bo
 import type { BotCreateParams } from '../../shared/rpc-contract/bots-params'
 import type { BotController } from './bot-controller'
 import { botHomeFolder } from './bot-home'
+import { linkBotOwnSkills } from './bot-own-skills'
 import { orDeleteBot, type BotPackageApplyDeps, type BotPackageSchedule } from './bot-package-apply'
 import { newBotToolCredentialId } from './bot-tool-credentials'
 import { readBotToolCredentialsReader } from './bot-tool-credentials-async'
@@ -172,6 +173,8 @@ export async function createBotClone(
       }
     }
     await copySkills(from, to)
+    // Each chat links them as it starts; linked now, Settings lists them before the first one.
+    await linkBotOwnSkills(to, { agent: bot.agent }).catch(() => {})
     await copyTools(from, to)
     for (const schedule of clonedSchedules(deps.automations(), source.id)) {
       await deps.createPausedSchedule(bot, schedule)
