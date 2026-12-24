@@ -78,8 +78,14 @@ export type NewBotPicture = {
   choiceKey: string
 }
 
-/** `initialUpload` (base64 PNG) opens on that picture, placed first, as a shared bot's own; `look` opens
- *  the mascot on a shared bot's tile color and outfit; `host` says whether the host stores them. */
+/** What the dialog opens on, as a shared or copied bot's own: its picture (base64 PNG), placed first, or
+ *  its mascot with its tile color and outfit. Empty, a random mascot. */
+export type NewBotOpeningPicture = {
+  mascot?: string
+  upload?: string
+  look?: { color?: string; outfit?: string }
+}
+
 /** Whether the host saves a tile color and an outfit with a new bot. */
 export function useNewBotHostLooks(hostId: ExecutionHostId): { colors: boolean; outfits: boolean } {
   return {
@@ -90,9 +96,7 @@ export function useNewBotHostLooks(hostId: ExecutionHostId): { colors: boolean; 
 
 export function useNewBotPicture(
   host: { colors: boolean; outfits: boolean },
-  mascot?: string,
-  initialUpload?: string,
-  look?: { color?: string; outfit?: string }
+  { mascot, upload: initialUpload, look }: NewBotOpeningPicture = {}
 ): NewBotPicture {
   const t = useTranslate()
   const [choiceKey] = useState(newAvatarDraftKey)

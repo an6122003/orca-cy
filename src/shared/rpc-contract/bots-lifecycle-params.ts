@@ -95,6 +95,17 @@ export const BotCreate = lazyZodSchema(() =>
         lookSent: z.literal(true).optional()
       })
       .optional(),
+    /** A bot on this host to copy: its SOUL.md, skills, tools, schedules (turned off) and the settings
+     *  this call doesn't carry. Chats, connected apps and who can ask stay with it. */
+    cloneFrom: z
+      .object({
+        botId: z.string().min(1),
+        /** Copies MEMORY.md and memory/ too. */
+        memory: z.literal(true).optional(),
+        /** The copy wears its uploaded picture. */
+        picture: z.literal(true).optional()
+      })
+      .optional(),
     /** A bot in another app to bring over: its first turn imports it instead of the usual setup. */
     importFrom: BotImportFromSchema.extend({
       /** The old bot's name, for its first turn. */

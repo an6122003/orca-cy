@@ -39,6 +39,7 @@ import { useBotSoulMemorySkills } from './use-bot-soul-memory-skills'
 import { useBotWorkSettings } from './work/use-bot-work-settings'
 import { useMobileBotSharingSettings } from './sharing/MobileBotSharing'
 import { useBotSharedFromSettings } from './sharing/MobileBotSharedFrom'
+import { useBotDuplicateSettings } from './MobileBotDuplicate'
 import { botSaveErrorMessage } from './mobile-bot-sheet-copy'
 import { useBotScheduleSettings } from './MobileBotScheduleSettings'
 import { whoCanAskLine } from './bot-settings-lines'
@@ -166,7 +167,8 @@ export function MobileBotSettingsTab(props: {
   }
   // In the desktop's order within each group: Access is Connectors, Who can ask, Tools, then Skills.
   const sharedFrom = useBotSharedFromSettings(props, { banner: offlineBanner, page, setPage })
-  const features = [sharedFrom, work, schedule, connectors, whoCanAsk, knows, sharing]
+  const duplicate = useBotDuplicateSettings(props, { banner: offlineBanner, locked, page, setPage })
+  const features = [sharedFrom, work, schedule, connectors, whoCanAsk, knows, sharing, duplicate]
 
   const upload = async (png: string): Promise<boolean> => {
     if (!props.client) {

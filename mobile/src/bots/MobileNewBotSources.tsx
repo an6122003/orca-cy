@@ -1,4 +1,4 @@
-import { FolderInput, LayoutTemplate, Link2 } from 'lucide-react-native'
+import { CopyPlus, FolderInput, LayoutTemplate, Link2 } from 'lucide-react-native'
 import { botImportNudge } from '../../../src/shared/bots/bot-import'
 import { botTemplateWord } from '../../../src/shared/bots/bot-template-text'
 import type { BotTemplate } from '../../../src/shared/bots/bot-templates'
@@ -8,19 +8,36 @@ import { SettingsSection } from '../settings/settings-screen-frame'
 import { useMobileColors } from '../theme/use-mobile-color-scheme'
 import type { BotImportSourcesRead } from './bot-import-host-reads'
 import { MobileBotTextButton } from './MobileBotTextButton'
+import { NewBotCopySection } from './MobileNewBotCopy'
+import type { NewBotCopy } from './new-bot-copy'
 
 export function MobileNewBotSources(props: {
   creating: boolean
   template: BotTemplate | null
   importRead: BotImportSourcesRead
   onTemplate: () => void
+  copy: NewBotCopy
+  /** Opens Copy from a bot's list. */
+  onCopy: () => void
   onRemove: () => void
   onImport: () => void
   onReceive?: () => void
 }) {
   const colors = useMobileColors()
   const t = useMobileTranslation()
-  const { creating, template, importRead } = props
+  const { creating, template, importRead, copy } = props
+  if (copy.source) {
+    return (
+      <NewBotCopySection
+        source={copy.source}
+        memory={copy.memory}
+        setMemory={copy.setMemory}
+        busy={creating}
+        onChange={props.onCopy}
+        onRemove={props.onRemove}
+      />
+    )
+  }
   if (template) {
     const name = botTemplateWord(template, 'name', t)
     return (
@@ -68,6 +85,17 @@ export function MobileNewBotSources(props: {
         busy={creating}
         onPress={props.onTemplate}
       />
+      {copy.bots.length > 0 ? (
+        <ListRow
+          key="copy"
+          leading={<CopyPlus size={18} color={colors.textSecondary} />}
+          title={t('bots.clone.pick', 'Copy from a bot')}
+          wrapTitle
+          navigates
+          busy={creating}
+          onPress={props.onCopy}
+        />
+      ) : null}
       {importRead.status === 'ready' ? (
         <ListRow
           key="import"

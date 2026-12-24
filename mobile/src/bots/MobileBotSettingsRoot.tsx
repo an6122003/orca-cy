@@ -42,13 +42,14 @@ export type SettingsRootPage =
   | 'tools'
   | 'skills'
   | 'original'
+  | 'duplicate'
   | 'projects'
   | 'sessions'
 
 /** A row a feature adds to the list: the group it sits in, in the desktop's order within it. */
 export type SettingsSlotRow = {
   key: string
-  group: 'identity' | 'work' | 'schedule' | 'soul-and-memory' | 'access' | 'sharing'
+  group: 'identity' | 'work' | 'schedule' | 'soul-and-memory' | 'access' | 'sharing' | 'manage'
   node: ReactNode
 }
 
@@ -248,6 +249,7 @@ export function MobileBotSettingsRoot(props: {
           )}
         </Section>
         <Section>
+          {rowsIn('manage')}
           <ListRow
             title={t('bots.settings.deleteBot', 'Delete bot…')}
             destructive

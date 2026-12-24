@@ -31,18 +31,14 @@ import { useBotOfferHostChoice } from './use-bot-offer-host-choice'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../../shared/execution-host/execution-host'
 import { useBotAgentSetup } from './use-bot-agent-setup'
 import { botAgentChoices } from '../../../../shared/bots/bot-agent-choices'
-import { proposalCreateParams } from '../../../../shared/bots/bot-proposal'
 import { BOTS_TEMPLATES_RUNTIME_CAPABILITY } from '../../../../shared/bot-runtime-capabilities'
 import { useBotHostHas } from '@/lib/bot-host-status'
-import { DEFAULT_BOT_AVATAR_COLOR } from '../../../../shared/bots/bot-avatar-color'
 import { botTemplate, type BotTemplateSkill } from '../../../../shared/bots/bot-templates'
-import { botTemplateWord } from '../../../../shared/bots/bot-template-text'
 import { NewBotTemplateParts } from './NewBotTemplateParts'
 import { NewBotProposalFields, NewBotTakesOver } from './NewBotProposalFields'
 import { NewBotPurposeField } from './NewBotPurposeField'
 import { BARE_HEADING_CLASS } from './new-bot-bare-fields'
 import { openBotTemplates } from './templates/bot-templates-open'
-import { pictureTintFor } from './avatar-picture-tint'
 import {
   canonicalDraft,
   draftOf,
@@ -53,19 +49,17 @@ import {
   shownTemplateIdentity
 } from './new-bot-draft'
 import { botShareErrorMessage } from './sharing/bot-share-error-copy'
-import {
-  createNewBotFromShare,
-  freeBotName,
-  sharedLook,
-  sharedMascot,
-  sharedPicturePng
-} from './sharing/new-bot-from-share'
+import { createNewBotFromShare, freeBotName } from './sharing/new-bot-from-share'
 import {
   BotHostedAddProjectDialog,
   BotProjectPicker,
   useNewBotProjectField
 } from './BotProjectPicker'
 import { useBotDialogNameRef, type BotDialogDismissRef } from './bot-dialog-layout'
+import { NewBotLinks } from './clone/NewBotLinks'
+import { useNewBotClone } from './clone/use-new-bot-clone'
+import { newBotCreateParams } from './new-bot-create-params'
+import { newBotOpeningPicture } from './new-bot-opening-picture'
 import { NewBotDialogShell, useNewBotFocusReturn } from './NewBotDialogShell'
 import type { NewBotDialogProps } from './new-bot-dialog-types'
 import { useShareOrigin } from './sharing/NewBotFromShareParts'
@@ -89,7 +83,8 @@ export function NewBotDialogBody({
   hosts,
   offerHostId,
   fromShare,
-  offerAcceptance
+  offerAcceptance,
+  cloneOf
 }: NewBotDialogProps & { dismissRef?: BotDialogDismissRef }): React.JSX.Element {
   const t = useTranslate()
   const nameRef = useBotDialogNameRef(Boolean(dismissRef))
@@ -108,12 +103,14 @@ export function NewBotDialogBody({
   const hostBots = useHostBots(hostId)
   const name = typedName ?? (fromShare ? freeBotName(fromShare.review.bot.name, hostBots) : '')
   const menu = useNewBotAgentMenu(hostId, open)
-  // A bot from someone else's link starts on Ask, whatever the owner's chats do.
+  // A bot from someone else's link starts on Ask, whatever the owner's chats do; a copy, as its original.
   const runnable =
     agentAskedBy || (offerAcceptance && initialSetup)
       ? botAgentChoices(menu.model, undefined, true)
       : undefined
-  const agentSetup = useBotAgentSetup(menu, hostId, initialSetup, fromShare && 'ask', runnable)
+  const openPermission = fromShare ? 'ask' : cloneOf?.bot.permissionMode
+  const agentSetup = useBotAgentSetup(menu, hostId, initialSetup, openPermission, runnable)
+  const clone = useNewBotClone(hostId, hostBots, !proposal && !fromShare, cloneOf)
   const [creating, setCreating] = useState(false)
   const createInFlight = useRef(false)
   const [submitted, setSubmitted] = useState(false)
@@ -121,9 +118,7 @@ export function NewBotDialogBody({
   const { markCreated, onCloseAutoFocus } = useNewBotFocusReturn(returnFocusTo)
   const picture = useNewBotPicture(
     useNewBotHostLooks(hostId),
-    fromShare ? sharedMascot(fromShare.review) : proposal?.mascot,
-    fromShare && sharedPicturePng(fromShare.review),
-    fromShare && sharedLook(fromShare.review)
+    newBotOpeningPicture({ fromShare, proposal, cloneOf })
   )
   const { intake, face } = useNewBotDialogPicture(picture, creating)
   const shownIdentity = shownTemplateIdentity(proposal, t)
@@ -153,6 +148,7 @@ export function NewBotDialogBody({
         picture.dirty ||
         agentSetup.dirty ||
         projectField.dirty ||
+        clone.dirty ||
         Boolean(hostChoice.dirty) ||
         intake.reading,
       skills: kept
@@ -167,6 +163,7 @@ export function NewBotDialogBody({
     setName(fromShare ? null : (proposal?.name ?? ''))
     setAddHostMode(null)
     projectField.reset()
+    clone.reset()
     setDraft(draftOf(proposal, initialPurpose))
     agentSetup.reset()
     picture.reset()
@@ -205,7 +202,7 @@ export function NewBotDialogBody({
     createInFlight.current = true
     setCreating(true)
     const follow = followedByPicture(face, { hostId, name: trimmedName })
-    const made = fromShare ? null : editedProposal(proposal, draft, trimmedName, t)
+    const made = fromShare || clone.source ? null : editedProposal(proposal, draft, trimmedName, t)
     let bot: Bot | null
     try {
       if (fromShare) {
@@ -220,26 +217,25 @@ export function NewBotDialogBody({
         )
       } else {
         bot = await follow(
-          create(hostId, {
-            ...(made
-              ? proposalCreateParams(
-                  offer.here ? made : { ...made, worktrees: undefined },
-                  agentSetup.setup.agent,
-                  {
-                    templatePackages,
-                    skills: [...kept],
-                    templateNameShown: template ? botTemplateWord(template, 'name', t) : undefined
-                  }
-                )
-              : { name: trimmedName }),
-            ...agentSetup.setup,
-            launch: agentSetup.setup.launch,
-            avatar: picture.avatar,
-            avatarColor: picture.avatarColor,
-            avatarOutfit: picture.avatarOutfit,
-            ...(projectField.projectId ? { projectId: projectField.projectId } : {}),
-            ...(takingOver ? { takingOver } : {})
-          }).then((created) => created && picture.saveUpload(created))
+          create(
+            hostId,
+            newBotCreateParams(
+              {
+                name: trimmedName,
+                made,
+                here: offer.here,
+                setup: agentSetup.setup,
+                picture,
+                projectId: projectField.projectId,
+                takingOver,
+                clone: clone.params,
+                template,
+                templatePackages,
+                keptSkills: kept
+              },
+              t
+            )
+          ).then((created) => created && picture.saveUpload(created))
         )
       }
     } catch (error) {
@@ -273,14 +269,11 @@ export function NewBotDialogBody({
   const shownOrigin = useShareOrigin(fromShare) ?? origin
   const pictureButton = { picture, intake, submitted, generate: face, disabled: creating }
   const showTemplateLink = !proposal && !fromShare && !fromTemplates && !name && !draft.purpose
-  const band = picture.shownUpload
-    ? pictureTintFor(picture.shownUpload)
-    : (picture.color ?? DEFAULT_BOT_AVATAR_COLOR)
 
   useImperativeHandle(dismissRef, () => () => handleOpenChange(false))
   const body = (
     <>
-      <NewBotTopBand band={band} />
+      <NewBotTopBand picture={picture} />
       <DialogHeader>
         <DialogTitle>{t('bots.new.title', 'New bot')}</DialogTitle>
         {shownOrigin ? <DialogDescription>{shownOrigin}</DialogDescription> : null}
@@ -322,7 +315,7 @@ export function NewBotDialogBody({
                 />
               ) : null}
             </NewBotPictureButton>
-            {fromShare ? null : (
+            {fromShare || clone.source ? null : (
               <NewBotPurposeField
                 value={shown.purpose}
                 prefilled={shownIdentity}
@@ -350,12 +343,18 @@ export function NewBotDialogBody({
                 : undefined
             }
           />
-          <BotProjectPicker
-            hostId={hostId}
-            field={projectField}
-            onManageProjects={handleManageProjects}
+          <NewBotLinks
+            clone={clone}
+            fields={{ name, setName, agentSetup, projectField, picture }}
             disabled={creating}
-          />
+          >
+            <BotProjectPicker
+              hostId={hostId}
+              field={projectField}
+              onManageProjects={handleManageProjects}
+              disabled={creating}
+            />
+          </NewBotLinks>
           <NewBotTakesOver worktrees={offer.omitted} staysBehind />
           {template ? <NewBotTakesOver worktrees={offer.worktrees} /> : null}
           {template ? (

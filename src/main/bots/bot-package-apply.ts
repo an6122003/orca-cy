@@ -2,6 +2,8 @@
 // its tools and its schedules (turned off). Shared links and built-in templates both arrive this way. Any
 // failure deletes the bot, so a half-made bot never stays.
 import { join } from 'node:path'
+import type { AutomationBotTarget } from '../../shared/automation-bot-target'
+import type { AutomationPrecheck } from '../../shared/automations/automation-definition'
 import type { Bot } from '../../shared/bot-types'
 import { BOT_SHARED_SETUP_FILE } from '../../shared/bots/bot-shared-from'
 import type { BotPackageConnector } from '../../shared/bots/bot-package'
@@ -9,7 +11,15 @@ import type { BotController } from './bot-controller'
 import { botHomeFolder, type BotHomeFilesystem } from './bot-home'
 import { changeBotToolServers } from './bot-tools-file'
 
-export type BotPackageSchedule = { name: string; prompt: string; rrule: string; timezone?: string }
+export type BotPackageSchedule = {
+  name: string
+  prompt: string
+  rrule: string
+  timezone?: string
+  /** A copy of one of this host's own schedules keeps these; a package never carries them. */
+  precheck?: AutomationPrecheck
+  target?: Pick<AutomationBotTarget, 'runsIn' | 'resultsTo' | 'letBotReact' | 'agentSetup'>
+}
 
 /** What the bot has that its owner still sets up; its first turn offers each as the work needs it. */
 export type BotPackageSetup = {
@@ -50,7 +60,7 @@ export async function applyBotPackage(
   pkg: BotPackageApply,
   finish: (bot: Bot) => Promise<Bot> = async (made) => made
 ): Promise<Bot> {
-  try {
+  return orDeleteBot(deps.bots, bot, async () => {
     const home = botHomeFolder(bot, deps.botsRoot())
     for (const file of pkg.files) {
       const target = join(home, ...file.to.split('/'))
@@ -68,9 +78,20 @@ export async function applyBotPackage(
     for (const schedule of pkg.schedules) {
       await deps.createPausedSchedule(bot, schedule)
     }
-    return await finish(bot)
+    return finish(bot)
+  })
+}
+
+/** Runs `work` on a bot just made; any failure deletes the bot, then throws. */
+export async function orDeleteBot<T>(
+  bots: Pick<BotController, 'delete'>,
+  bot: Bot,
+  work: () => Promise<T>
+): Promise<T> {
+  try {
+    return await work()
   } catch (error) {
-    await deps.bots.delete({ botId: bot.id, deleteFolder: true }).catch((cleanup: unknown) => {
+    await bots.delete({ botId: bot.id, deleteFolder: true }).catch((cleanup: unknown) => {
       const why = (value: unknown) => (value instanceof Error ? value.message : String(value))
       throw new Error(
         `${why(error)} Orca couldn't remove the partly made bot "${bot.name}" (${why(cleanup)}). Delete it from Bots to try again.`,

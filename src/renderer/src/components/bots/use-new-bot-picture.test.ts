@@ -8,7 +8,7 @@ const shared = { color: '#f4c4cf', outfit: 'tie' as const }
 describe('a new bot from a shared mascot', () => {
   it("is made on the sharer's tile color and outfit", () => {
     const { result } = renderHook(() =>
-      useNewBotPicture({ colors: true, outfits: true }, 'H1', undefined, shared)
+      useNewBotPicture({ colors: true, outfits: true }, { mascot: 'H1', look: shared })
     )
     expect(result.current).toMatchObject({
       avatar: 'mascot:H1',
@@ -19,7 +19,7 @@ describe('a new bot from a shared mascot', () => {
 
   it('leaves off what the host cannot store', () => {
     const { result } = renderHook(() =>
-      useNewBotPicture({ colors: true, outfits: false }, 'H1', undefined, shared)
+      useNewBotPicture({ colors: true, outfits: false }, { mascot: 'H1', look: shared })
     )
     expect(result.current.avatarColor).toBe('#f4c4cf')
     expect(result.current.avatarOutfit).toBeUndefined()
@@ -27,7 +27,10 @@ describe('a new bot from a shared mascot', () => {
 
   it("keeps an outfit this version doesn't draw, for a newer Orca", () => {
     const { result } = renderHook(() =>
-      useNewBotPicture({ colors: true, outfits: true }, 'H1', undefined, { outfit: 'aviator' })
+      useNewBotPicture(
+        { colors: true, outfits: true },
+        { mascot: 'H1', look: { outfit: 'aviator' } }
+      )
     )
     expect(result.current.outfit).toBeNull()
     expect(result.current.avatarOutfit).toBe('aviator')

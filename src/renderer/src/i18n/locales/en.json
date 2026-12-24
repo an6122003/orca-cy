@@ -31243,7 +31243,8 @@
       "disconnected": "Disconnected",
       "connecting": "Connecting…",
       "runsOn": "Runs on {{host}}",
-      "permissionNeeded": "Permission needed"
+      "permissionNeeded": "Permission needed",
+      "duplicate": "Duplicate…"
     },
     "new": {
       "agentClaude": "Claude Code",
@@ -34169,7 +34170,8 @@
       "project": "Project",
       "standaloneBot": "None (standalone)",
       "secretGrantDetail": "Allow this bot to use this project secret during owner-approved runs.",
-      "cloudSession": "Cloud session"
+      "cloudSession": "Cloud session",
+      "duplicateBot": "Duplicate bot…"
     },
     "items": {
       "activity": {
@@ -35283,6 +35285,15 @@
       "unavailable": "No pending decisions available.",
       "activity": "View activity",
       "loadFailed": "Could not load pending decisions."
+    },
+    "clone": {
+      "copyOf": "Copy of {{name}}",
+      "remove": "Don’t copy a bot",
+      "pick": "Copy from a bot",
+      "search": "Search bots…",
+      "noMatch": "No matching bots",
+      "copies": "Copies its instructions, skills, tools and settings. Schedules start turned off. Chats, message apps like Slack and who can ask stay with {{name}}.",
+      "memory": "Copy its memory too"
     }
   },
   "plugins": {

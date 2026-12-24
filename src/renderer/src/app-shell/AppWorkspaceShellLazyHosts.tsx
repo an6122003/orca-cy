@@ -18,6 +18,7 @@ import { useSidebarResize } from '@/hooks/useSidebarResize'
 import { SidebarToggleIcon } from '@/components/icons/SidebarToggleIcon'
 import { keepPaneFocusPressProps } from '@/lib/overlay-interaction/focus-keeping-press'
 import { useBotShareReceiveRequest } from '@/components/bots/sharing/bot-share-receive-open'
+import { useDuplicateBotRequest } from '@/components/bots/clone/duplicate-bot-open'
 import { useHandToBotRequest } from '@/components/bots/hand-to-bot/hand-to-bot-open'
 import { SlackSetupMount } from '@/components/bots/slack/SlackSetupMount'
 import { DiscordSetupMount } from '@/components/bots/discord/DiscordSetupMount'
@@ -47,6 +48,11 @@ const HandToBotFlow = lazy(() =>
     default: module.HandToBotFlow
   }))
 )
+const DuplicateBotDialog = lazy(() =>
+  import('../components/bots/clone/DuplicateBotDialog').then((module) => ({
+    default: module.DuplicateBotDialog
+  }))
+)
 const BotTemplatesDialog = lazy(() => import('../components/bots/templates/BotTemplatesDialog'))
 const BotShareReceiveFlow = lazy(() =>
   import('../components/bots/sharing/BotShareReceiveFlow').then((module) => ({
@@ -73,6 +79,15 @@ function BotTemplatesMount(): React.JSX.Element | null {
   return open ? (
     <Suspense fallback={null}>
       <BotTemplatesDialog />
+    </Suspense>
+  ) : null
+}
+
+function DuplicateBotMount(): React.JSX.Element | null {
+  const request = useDuplicateBotRequest()
+  return request ? (
+    <Suspense fallback={null}>
+      <DuplicateBotDialog key={request.key} request={request} />
     </Suspense>
   ) : null
 }
@@ -297,6 +312,7 @@ export const BotDialogMounts = memo(function BotDialogMounts(): React.JSX.Elemen
       <BotShareReceiveMount />
       <BotTemplatesMount />
       <HandToBotMount />
+      <DuplicateBotMount />
       <SlackSetupMount />
       <DiscordSetupMount />
       <TelegramSetupMount />

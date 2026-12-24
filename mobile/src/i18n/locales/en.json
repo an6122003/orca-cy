@@ -8964,7 +8964,8 @@
       "sessionsReadFailed": "Couldn’t list the sessions on {{host}}.",
       "readingSessions": "Reading sessions…",
       "changedOnHost": "{{file}} just changed on {{host}}. Try again.",
-      "cloudSession": "Cloud session"
+      "cloudSession": "Cloud session",
+      "duplicateBot": "Duplicate bot…"
     },
     "settingsPage": {
       "off": "Off",
@@ -9380,7 +9381,15 @@
     "memoryHistory": {
       "tidyUp": "Tidy-up"
     },
-    "newAgentChatUnavailable": "Unavailable"
+    "newAgentChatUnavailable": "Unavailable",
+    "clone": {
+      "duplicateTitle": "Duplicate bot",
+      "pick": "Copy from a bot",
+      "copyOfTitle": "Copy of",
+      "remove": "Don’t copy a bot",
+      "memory": "Copy its memory too",
+      "copies": "Copies its instructions, skills, tools and settings. Schedules start turned off. Chats, message apps like Slack and who can ask stay with {{name}}."
+    }
   },
   "mobileWebShell": {
     "terminalDirectionPad": {

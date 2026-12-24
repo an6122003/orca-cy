@@ -4,6 +4,7 @@ import type { BotAgentSetup } from '../../../../shared/bots/bot-agent-setup'
 import type { BotProposal } from '../../../../shared/bots/bot-proposal'
 import type { ExecutionHostId } from '../../../../shared/execution-host/execution-host'
 import type { BotOfferDialogAcceptance } from './use-bot-offer-host-choice'
+import type { NewBotCloneOf } from './clone/use-new-bot-clone'
 import type { NewBotShareSource } from './sharing/new-bot-from-share'
 
 export type NewBotDialogProps = {
@@ -42,6 +43,8 @@ export type NewBotDialogProps = {
    *  and Back returns to the review.
    *  Create writes the reviewed bot, so there is no purpose to type. */
   fromShare?: NewBotShareSource
+  /** Opened by Duplicate: the bot it starts as a copy of, whose name, agent and project the caller passes too. */
+  cloneOf?: NewBotCloneOf
   /** From a bot's card: the new bot is recorded against it, on whichever computer accepts it. */
   offerAcceptance?: BotOfferDialogAcceptance
 }

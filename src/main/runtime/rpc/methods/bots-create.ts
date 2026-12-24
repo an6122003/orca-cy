@@ -7,6 +7,7 @@ import { runtimeBotChats } from '../../../bots/bot-chat-session'
 import { ownerOnly } from './bots-caller-gates'
 import { createBotFromShare } from '../../../bots/sharing/bot-share-create'
 import { botTemplateCreation, createBotFromTemplate } from '../../../bots/bot-template-create'
+import { createBotClone } from '../../../bots/bot-clone-create'
 import { botShareCreateDeps } from './bots-share-create-deps'
 import { defineMethod, InvalidArgumentError } from '../core'
 
@@ -16,7 +17,7 @@ export const BOT_CREATE_METHOD = defineMethod({
   share: 'not-shared',
   params: BotCreate,
   handler: async (
-    { handOff, takingOver, fromOffer, fromShare, fromTemplate, ...params },
+    { handOff, takingOver, fromOffer, fromShare, fromTemplate, cloneFrom, ...params },
     context
   ) => {
     const { runtime } = context
@@ -53,14 +54,24 @@ export const BOT_CREATE_METHOD = defineMethod({
       bot = made.bot!
     } else if (fromTemplate) {
       bot = await createBotFromTemplate(botShareCreateDeps(runtime), { ...params, fromTemplate })
+    } else if (cloneFrom) {
+      bot = await createBotClone(
+        {
+          ...botShareCreateDeps(runtime),
+          bots: runtime.bots,
+          automations: () => runtime.listAutomationsForScope().automations
+        },
+        { ...params, cloneFrom }
+      )
     } else {
       bot = await runtime.bots.create(params)
     }
     if (bot.projectId) {
       runtime.notifyMcpServersChanged?.()
     }
-    // Made in Hand to bot: its first turn is the hand-over, once the workspace is under its home.
-    if (takingOver) {
+    // Made in Hand to bot: its first turn is the hand-over, once the workspace is under its home. A copy
+    // that knows who it is has no first run; its owner speaks first.
+    if (takingOver || (!bot.firstRun && !handOff)) {
       return { bot }
     }
     // The bot speaks first: its first-run rules turn this into a greeting. Made for workspaces, it then

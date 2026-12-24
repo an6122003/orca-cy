@@ -19,6 +19,7 @@ import { BOT_IMPORT_REPLY_FILE } from '../../shared/bots/bot-import'
 import { join } from 'node:path'
 import type { BotPictureRevision } from '../../shared/bot-avatar'
 import type { Bot } from '../../shared/bot-types'
+import type { ClonedBotSettings } from '../../shared/bots/bot-clone'
 import { botFolderName } from '../../shared/bots/bot-folder-name'
 import { assertBotNameFree, freeBotName } from './bot-free-name'
 import { areHostBotsEnabled, assertHostBotsEnabled } from './bot-team-policy'
@@ -54,7 +55,7 @@ import type { FolderWorkspace } from '../../shared/folder-workspaces/folder-work
 import type { BotHomeOf } from '../../shared/bots/bot-home-of'
 
 /** Where a new bot came from, kept on its record. */
-export type BotOrigin = Partial<Pick<Bot, 'sharedFrom' | 'templateId'>>
+export type BotOrigin = Partial<Pick<Bot, 'sharedFrom' | 'templateId'>> & ClonedBotSettings
 
 export type BotControllerDependencies = {
   getStore: () => RuntimeStore | null

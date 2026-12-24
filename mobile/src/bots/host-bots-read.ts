@@ -2,6 +2,7 @@ import * as z from 'zod'
 import { LOCAL_EXECUTION_HOST_ID } from '../../../src/shared/execution-host/execution-host'
 import type { ConnectorCloudStatus } from '../../../src/shared/bots/connector-cloud-status'
 import {
+  BOTS_CLONE_RUNTIME_CAPABILITY,
   BOTS_CREATE_RUNTIME_CAPABILITY,
   BOTS_GROUPS_RUNTIME_CAPABILITY,
   BOTS_MOBILE_RUNTIME_CAPABILITY,
@@ -54,6 +55,8 @@ export type HostBotsRead =
       sessionItemLinks?: true
       /** The host makes bots from template packages; older ones take only the five seed-only templates. */
       takesTemplates: boolean
+      /** The host copies its bots into new ones; not kept, so only a live read offers it. */
+      takesCopies?: true
       /** Each bot's waits still waiting, by bot id; empty from an older host. */
       waits: BotListWaits
       /** Each bot's Needs you items that aren't stale, by bot id; empty from an older host. */
@@ -195,7 +198,10 @@ export async function readHostBots(
       ...(capabilities.includes(BOTS_GROUPS_RUNTIME_CAPABILITY)
         ? { takesGroups: true as const }
         : {}),
-      takesTemplates: capabilities.includes(BOTS_TEMPLATES_RUNTIME_CAPABILITY)
+      takesTemplates: capabilities.includes(BOTS_TEMPLATES_RUNTIME_CAPABILITY),
+      ...(capabilities.includes(BOTS_CLONE_RUNTIME_CAPABILITY)
+        ? { takesCopies: true as const }
+        : {})
     }
     if (!current()) {
       return { kind: 'unreadable' }

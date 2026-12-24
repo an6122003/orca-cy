@@ -28,6 +28,8 @@ export const phoneBotSchema = z.looseObject({
   agent: z.string(),
   permissionMode: salvagedOptional('permissionMode', z.enum(AGENT_CHAT_PERMISSION_MODES)),
   launch: BotSchema.shape.launch,
+  // The project it is bound to, which a copy of it starts in too.
+  projectId: BotSchema.shape.projectId,
   notifications: BotNotificationsSchema,
   members: salvagingArray(BotMemberSchema),
   // Only whether each is set: an automation's events need their connector.
@@ -71,7 +73,22 @@ export type ListedBot = Pick<
   PhoneBot,
   'id' | 'name' | 'folderWorkspaceId' | 'avatar' | 'paused' | 'chatSessionId'
 > &
-  Partial<Pick<PhoneBot, 'avatarColor' | 'sharedFrom' | 'createdAt' | 'chatStartedAt'>>
+  Partial<
+    Pick<
+      PhoneBot,
+      | 'avatarColor'
+      | 'sharedFrom'
+      | 'createdAt'
+      | 'chatStartedAt'
+      // What a copy of it starts with.
+      | 'agent'
+      | 'launch'
+      | 'permissionMode'
+      | 'avatarOutfit'
+      | 'projectId'
+      | 'shareViewer'
+    >
+  >
 
 /** The bot's saved state as a phone edit returns it. */
 export const phoneBotReply = z.looseObject({ bot: phoneBotSchema })

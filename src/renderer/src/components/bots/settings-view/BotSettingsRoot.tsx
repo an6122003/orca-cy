@@ -47,6 +47,7 @@ import {
   whoCanAskValue
 } from '../bot-settings-row-states'
 import { useBotTools } from '../bot-tool-checks'
+import { BotDuplicateButton } from '../clone/BotDuplicateItems'
 import { useDeleteBot } from '../use-delete-bot'
 import { useTeamSharingOffered } from '@/runtime/hosts/shared-bot-hosts/shared-bot-host-catalog'
 import { BotShareFlow } from '../sharing/BotShareFlow'
@@ -383,7 +384,8 @@ export function BotSettingsRoot({
       <AccessGroup bot={bot} open={open} />
       <BotSharingGroup bot={bot} open={open} />
       <NotificationsGroup bot={bot} update={update} />
-      <div>
+      <div className="flex flex-wrap gap-1">
+        <BotDuplicateButton bot={bot} disabled={controlsOff} />
         <Button
           variant="ghost-destructive"
           size="sm"

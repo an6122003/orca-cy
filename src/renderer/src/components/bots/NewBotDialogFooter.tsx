@@ -6,16 +6,25 @@ import { DEFAULT_BOT_AVATAR_COLOR } from '../../../../shared/bots/bot-avatar-col
 import { Button } from '@/components/ui/button'
 import { DialogFooter } from '@/components/ui/dialog'
 import { useTranslate } from '@/i18n/use-translate'
+import { pictureTintFor } from './avatar-picture-tint'
 import { BotCreateButton } from './BotCreateButton'
+import type { NewBotPicture } from './use-new-bot-picture'
 import type { NewBotShareSource } from './sharing/new-bot-from-share'
 import { NewBotShareBack } from './sharing/NewBotFromShareParts'
 
-export function NewBotTopBand({ band }: { band: string | null }): React.JSX.Element | null {
+export function NewBotTopBand({
+  picture
+}: {
+  picture: Pick<NewBotPicture, 'shownUpload' | 'color'>
+}): React.JSX.Element | null {
+  const band = picture.shownUpload
+    ? pictureTintFor(picture.shownUpload)
+    : (picture.color ?? DEFAULT_BOT_AVATAR_COLOR)
   if (band === null) {
     return null
   }
   const style: React.CSSProperties & { '--new-bot-band': string } = {
-    '--new-bot-band': band ?? DEFAULT_BOT_AVATAR_COLOR
+    '--new-bot-band': band
   }
   return (
     <div
