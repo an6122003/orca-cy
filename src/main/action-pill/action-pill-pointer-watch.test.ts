@@ -40,20 +40,23 @@ describe('ActionPillPointerWatch', () => {
     vi.useRealTimers()
   })
 
-  it('follows the pointer while something shows, and stops once nothing does', () => {
-    const reads: (PointerWatchRead | null)[] = [at(300, 20), at(300, 300), null]
-    const read = vi.fn(() => reads.shift() ?? null)
+  it('follows the pointer again once the window is back after it was hidden', () => {
+    const reads: (PointerWatchRead | null)[] = [at(300, 20), null, null]
     const over: boolean[] = []
-    const watch = new ActionPillPointerWatch(read, (value) => over.push(value))
+    const watch = new ActionPillPointerWatch(
+      () => (reads.length > 0 ? (reads.shift() ?? null) : at(300, 20)),
+      (value) => over.push(value)
+    )
     watch.start()
     watch.start()
     expect(over).toEqual([true])
     vi.advanceTimersByTime(32)
     expect(over).toEqual([true, false])
-    vi.advanceTimersByTime(32)
+    vi.advanceTimersByTime(150)
     expect(over).toEqual([true, false, false])
-    vi.advanceTimersByTime(1000)
-    expect(read).toHaveBeenCalledTimes(3)
+    vi.advanceTimersByTime(150)
+    expect(over).toEqual([true, false, false, true])
+    watch.stop()
   })
 
   it('stops reading when stopped', () => {

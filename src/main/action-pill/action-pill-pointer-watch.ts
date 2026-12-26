@@ -33,8 +33,9 @@ export function nextPointerRead({ pointer, frame }: PointerWatchRead): number {
   return distanceToRect(pointer, frame) <= NEAR_DISTANCE ? NEAR_POLL_MS : FAR_POLL_MS
 }
 
-/** Reads where the pointer is while the pill shows, sooner the closer it gets; stops once `read`
- *  finds nothing shown, until started again. */
+/** Reads where the pointer is from `start` to `stop`, sooner the closer it gets. Finding nothing shown
+ *  only slows it: hiding Orca hides the pill too, and nothing says when macOS shows it again, so a
+ *  watch that stopped there would leave a pill that takes no clicks. */
 export class ActionPillPointerWatch {
   private timer: ReturnType<typeof setTimeout> | null = null
 
@@ -60,8 +61,6 @@ export class ActionPillPointerWatch {
     this.timer = null
     const read = this.read()
     this.onOver(read !== null && pointerOverShape(read))
-    if (read) {
-      this.timer = setTimeout(this.tick, nextPointerRead(read))
-    }
+    this.timer = setTimeout(this.tick, read ? nextPointerRead(read) : FAR_POLL_MS)
   }
 }

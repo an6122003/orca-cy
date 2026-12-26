@@ -93,7 +93,9 @@ export class ActionPillWindow {
       // Never show(): the pill must not take focus or raise Orca when something new waits.
       window.showInactive()
     }
-    this.pointer.start()
+    if (PASSES_CLICKS_THROUGH) {
+      this.pointer.start()
+    }
   }
 
   expand(): void {
@@ -185,10 +187,10 @@ export class ActionPillWindow {
     return this.window && !this.window.isDestroyed() ? this.window : null
   }
 
-  /** The pointer and the drawn shape on screen, while the window shows and passes clicks through. */
+  /** The pointer and the drawn shape on screen, while the window shows. */
   private pointerRead(): PointerWatchRead | null {
     const window = this.live()
-    if (!window || !PASSES_CLICKS_THROUGH || !window.isVisible()) {
+    if (!window?.isVisible()) {
       return null
     }
     const frame = window.getBounds()
@@ -236,7 +238,7 @@ export class ActionPillWindow {
   }
 
   private hideSoon(): void {
-    if (this.hideTimer || !this.live()?.isVisible()) {
+    if (this.hideTimer || !this.live()) {
       return
     }
     this.hideTimer = setTimeout(() => {
@@ -304,6 +306,7 @@ export class ActionPillWindow {
     })
     window.on('closed', () => {
       if (this.window === window) {
+        this.pointer.stop()
         this.window = null
         this.expanded = false
         this.layout = null
