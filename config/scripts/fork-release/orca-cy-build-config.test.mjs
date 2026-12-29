@@ -91,4 +91,18 @@ describe('Orca Cy packaging config', () => {
     const manifest = parse(readFileSync(join(outDir, 'latest-mac.yml'), 'utf8'))
     expect(manifest).toMatchObject({ version, path: 'Orca-Cy-1.4.214-cy.5-macos-arm64.zip' })
   })
+
+  it('gives the Linux AppImage a name that official Orca’s package check accepts', async () => {
+    const file = join(
+      workDir,
+      ORCA_CY_ARTIFACT_NAMES.appImage
+        .replace('${version}', '1.4.318-cy.3')
+        .replace('${ext}', 'AppImage')
+    )
+    writeFileSync(file, 'not an AppImage', { mode: 0o755 })
+    // Past the name check, it stops at the contents.
+    await expect(builderConfig.artifactBuildCompleted({ file, arch: Arch.x64 })).rejects.toThrow(
+      /ELF header/
+    )
+  })
 })

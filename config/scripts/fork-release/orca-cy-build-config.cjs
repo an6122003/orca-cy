@@ -11,6 +11,9 @@ const ORCA_CY_ARTIFACT_NAMES = {
   linuxPackage: 'Orca-Cy-${version}-linux-${arch}.${ext}'
 }
 
+// What `ORCA_CY_ARTIFACT_NAMES.appImage` expands to; the fork's workflow builds Linux for x64 only.
+const ORCA_CY_APPIMAGE_NAME = /^Orca-Cy-\d+\.\d+\.\d+-cy\.\d+-linux\.AppImage$/
+
 /** The release's `<package.json version>-cy.<N>` (a leading `v` is allowed), or undefined when unset. */
 function resolveOrcaCyReleaseVersion(env, packageVersion) {
   const raw = env[ORCA_CY_RELEASE_VERSION_ENV]?.trim()
@@ -37,6 +40,7 @@ function isLinuxElectronBuilderTarget({ platform = process.platform, argv = proc
 }
 
 module.exports = {
+  ORCA_CY_APPIMAGE_NAME,
   ORCA_CY_ARTIFACT_NAMES,
   ORCA_CY_RELEASE_VERSION_ENV,
   isLinuxElectronBuilderTarget,

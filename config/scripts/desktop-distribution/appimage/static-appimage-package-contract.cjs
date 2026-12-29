@@ -1,5 +1,6 @@
 const { closeSync, fstatSync, openSync, readSync } = require('node:fs')
 const { basename } = require('node:path')
+const { ORCA_CY_APPIMAGE_NAME } = require('../../fork-release/orca-cy-build-config.cjs')
 
 const EXPECTED_ARCHITECTURE_BY_FILENAME = new Map([
   ['orca-linux.AppImage', 'x64'],
@@ -24,7 +25,9 @@ const MAX_DYNAMIC_BYTES = 1024 * 1024
 
 function verifyStaticAppImagePackage(filePath, targetArch) {
   const filename = basename(filePath)
-  const filenameArchitecture = EXPECTED_ARCHITECTURE_BY_FILENAME.get(filename)
+  const filenameArchitecture = ORCA_CY_APPIMAGE_NAME.test(filename)
+    ? 'x64'
+    : EXPECTED_ARCHITECTURE_BY_FILENAME.get(filename)
   if (!filenameArchitecture) {
     invalid(
       filename,
