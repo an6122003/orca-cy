@@ -5,9 +5,9 @@
 # The replaced app and a copy of its data stay in ~/Orca-before-<version>.
 set -uo pipefail
 
-VERSION=1.4.318-cy.2
+VERSION=1.4.318-cy.3
 TAG="v$VERSION"
-SHA256=eb601ecb43fa5614da3dd79bd7181e98d2fd4940acb441c7a9815048a3affc2c
+SHA256=fe0e5ba62e8a37935bcc5f521dee8cb2776c24a314233e88a9af27a42d32ae53
 ZIP="Orca-Cy-$VERSION-macos-arm64.zip"
 URL="https://github.com/an6122003/orca-cy/releases/download/$TAG/$ZIP"
 DATA="$HOME/Library/Application Support/orca"
